@@ -49,7 +49,8 @@ while True:
     if falta > 0.6:
         time.sleep(min(falta - 0.5, 0.5)); continue
     time.sleep(max(0.0, falta))
-    if compas % 4 == 0:                 # cada 4 compases vuelve a marcar el uno
+    if compas % 4 == 0:                 # cada 4 compases: el tempo otra vez (por si la Raspberry
+        mandar('bpm', bpm)              # se reinicio) y el uno
         mandar('uno')
     compas += 1
     time.sleep(0.1)

@@ -82,20 +82,20 @@ bool sigue();              // false cuando el efecto tiene que acabar (en el .in
 // ===================== temas (combinaciones de 4 colores) =====================
 // Orden de cada tema: color principal, secundario, acento, destello.
 // (la app tiene la misma lista: si se cambia aqui, cambiarla tambien alli)
-const uint32_t TEMAS[][4] PROGMEM = {
-  {AZUL,    CELESTE,  CIAN,     BLANCO},   //  1 hielo
-  {AZUL,    VIOLETA,  CIAN,     BLANCO},   //  2 noche
-  {CIAN,    AZUL,     TURQUESA, BLANCO},   //  3 oceano
-  {ROJO,    NARANJA,  AMARILLO, CALIDO},   //  4 fuego
-  {MAGENTA, CIAN,     VIOLETA,  BLANCO},   //  5 neon
-  {VERDE,   TURQUESA, LIMA,     BLANCO},   //  6 selva: acento lima, mas organico
-  {NARANJA, ROSA,     VIOLETA,  CALIDO},   //  7 atardecer
-  {ROJO,    AZUL,     VIOLETA,  BLANCO},   //  8 policia
-  {ROJO,    VERDE,    AMARILLO, CALIDO},   //  9 navidad
-  {CALIDO,  AMARILLO, NARANJA,  BLANCO},   // 10 dorado
-  {ROJO,    MAGENTA,  ROSA,     BLANCO},   // 11 pasion
-  {LIMA,    VERDE,    AMARILLO, BLANCO},   // 12 acido
-  {VIOLETA, MAGENTA,  AZUL,     BLANCO},   // 13 galaxia
+const uint32_t TEMAS[][4] PROGMEM = {   // colores vecinos: de uno a otro, degradados bonitos
+  {0x0030FFUL, 0x0090FFUL, 0x00E0FFUL, 0xC0F0FFUL},   //  1 hielo
+  {0x1A00FFUL, 0x7A00FFUL, 0x0080FFUL, 0xE0E0FFUL},   //  2 noche
+  {0x00C0FFUL, 0x0040FFUL, 0x00FFB0UL, 0xFFFFFFUL},   //  3 oceano
+  {0xFF0000UL, 0xFF3000UL, 0xFF8000UL, 0xFFC060UL},   //  4 fuego
+  {0xFF00A0UL, 0x00E0FFUL, 0x8000FFUL, 0xFFFFFFUL},   //  5 neon
+  {0x00FF40UL, 0x00FFC0UL, 0xC0FF00UL, 0xFFF0A0UL},   //  6 selva
+  {0xFF4000UL, 0xFF0060UL, 0xA000FFUL, 0xFFB040UL},   //  7 atardecer
+  {0xFF0000UL, 0x0020FFUL, 0x8000FFUL, 0xFFFFFFUL},   //  8 policia
+  {0xFF0000UL, 0x00FF00UL, 0xFFB000UL, 0xFFD080UL},   //  9 navidad
+  {0xFFA020UL, 0xFFD040UL, 0xFF6000UL, 0xFFF0C0UL},   // 10 dorado
+  {0xFF0000UL, 0xFF0080UL, 0xFF40C0UL, 0xFFFFFFUL},   // 11 pasion
+  {0x70FF00UL, 0x00FF40UL, 0xFFD000UL, 0xFFFFFFUL},   // 12 acido
+  {0x6000FFUL, 0xFF00C0UL, 0x0040FFUL, 0xFFFFFFUL},   // 13 galaxia
 };
 #define NUM_TEMAS (sizeof(TEMAS) / sizeof(TEMAS[0]))
 
