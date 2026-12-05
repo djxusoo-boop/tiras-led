@@ -605,6 +605,7 @@ ESTROBOS = [
 ]
 # Las mismas, de menos a más estrobo: el orden del fader (abajo, sin estrobo; arriba, siempre) y de la app
 ESTROBO_SUBE = (0, 4, 3, 2, 1, 5, 6)
+ESTROBO_FADER = (0, 3, 2, 1, 5, 6)      # el fader: sin el de cada 8 compases (casi no se notaba)
 
 
 class Estrobo:
@@ -1966,7 +1967,7 @@ class Mando:
             self._poner('b', b)
             self.cola.pedir('B', f'B {b}')
         elif acc == 'velocidad':                           # el centro del fader = 100 %
-            s = round(20 + v * 80 / 64) if v <= 64 else round(100 + (v - 64) * 100 / 63)
+            s = round(20 + v * 80 / 64) if v <= 64 else round(100 + (v - 64) * 150 / 63)   # arriba: 250 %
             if self.especiales:
                 self.especiales.tomar_velocidad()
             self._poner('s', s)
@@ -1979,7 +1980,7 @@ class Mando:
             self._poner('d', d)
             self.cola.pedir('D', f'D {d}')
         elif acc == 'estroboauto':                         # de abajo a arriba, cada vez más: sin estrobo .. siempre
-            self._poner_estrobo(ESTROBO_SUBE[min(len(ESTROBO_SUBE) - 1, v * len(ESTROBO_SUBE) // 128)])
+            self._poner_estrobo(ESTROBO_FADER[min(len(ESTROBO_FADER) - 1, v * len(ESTROBO_FADER) // 128)])
         elif acc == 'autocompases':                        # izquierda: no; luego 8, 16 y 32 compases
             self._poner_piloto(PILOTO[min(len(PILOTO) - 1, v * len(PILOTO) // 128)])
         elif acc == 'atiempo':                             # izquierda: al momento; centro: golpe; derecha: uno

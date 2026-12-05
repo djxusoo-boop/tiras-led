@@ -343,7 +343,7 @@ void validar() {
   if (cfg.tema > 15) cfg.tema = 0;
   if (cfg.temaPrevio > 14) cfg.temaPrevio = 0;
   if (!cfg.brillo) cfg.brillo = 1;
-  cfg.vel = limitar(cfg.vel, 20, 200);
+  cfg.vel = limitar(cfg.vel, 20, 250);
   if (cfg.dur > 250) cfg.dur = 250;
   if (cfg.lim > 40) cfg.lim = 40;
   cfg.nt = limitar(cfg.nt, 1, MAX_TIRAS);
@@ -540,7 +540,7 @@ void procesar() {
     case 'L': listar(); return;
     case 'O': if (a < 0) MAL; cfg.on = a ? 1 : 0; saltar = true; break;
     case 'B': if (a < 1) MAL; cfg.brillo = limitar(a, 1, 255); break;
-    case 'V': if (a < 0) MAL; cfg.vel = limitar(a, 20, 200); if (!prueba) ajustarVelocidad(); break;
+    case 'V': if (a < 0) MAL; cfg.vel = limitar(a, 20, 250); if (!prueba) ajustarVelocidad(); break;
     case 'D': if (a < 0) MAL; cfg.dur = limitar(a, 0, 250); break;
     case 'I': if (a < 0) MAL; cfg.lim = limitar(a, 0, 40); break;
     case 'M': if (a < 0 || a > 2) MAL; cfg.modo = a; if (a == 2) cfg.fijo = efActual; break;
