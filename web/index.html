@@ -802,7 +802,7 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
     </div>
     <div class="bloque">
       <div class="titulo">Velocidad <b id="hojaVVel"></b></div>
-      <div class="seg" id="hojaSegVel"><button data-v="0">Como la general</button><button data-v="1">Elegir</button></div>
+      <div class="seg" id="hojaSegVel"><button data-v="0">Como la general</button><button data-v="1">Más lento o rápido</button></div>
       <input type="range" id="hojaVel" min="20" max="200" step="5" aria-label="Velocidad de este efecto">
     </div>
     <div class="bloque">
@@ -934,7 +934,7 @@ const TEMAS = [null,
   ['Océano', [K.Cian, K.Azul, K.Turquesa, K.Blanco]],
   ['Fuego', [K.Rojo, K.Naranja, K.Amarillo, K['Cálido']]],
   ['Neón', [K.Magenta, K.Cian, K.Violeta, K.Blanco]],
-  ['Selva', [K.Verde, K.Turquesa, K.Cian, K.Blanco]],
+  ['Selva', [K.Verde, K.Turquesa, K.Lima, K.Blanco]],
   ['Atardecer', [K.Naranja, K.Rosa, K.Violeta, K['Cálido']]],
   ['Policía', [K.Rojo, K.Azul, K.Violeta, K.Blanco]],
   ['Navidad', [K.Rojo, K.Verde, K.Amarillo, K['Cálido']]],
@@ -1243,8 +1243,8 @@ function pintarHoja(todo) {
     const rd = $('#hojaDur'); rd.value = ef.dur || general; rd.disabled = !ef.dur; rangoPinta(rd);
     $('#hojaVDur').textContent = ef.dur ? ef.dur + ' s' : `Automática (${general} s)`;
     $$('#hojaSegVel button').forEach(b => b.classList.toggle('sel', +b.dataset.v === (ef.vel ? 1 : 0)));
-    const rv = $('#hojaVel'); rv.value = ef.vel || S.s; rv.disabled = !ef.vel; rangoPinta(rv);
-    $('#hojaVVel').textContent = ef.vel ? ef.vel + ' %' : `Como la general (${S.s} %)`;
+    const rv = $('#hojaVel'); rv.value = ef.vel || 100; rv.disabled = !ef.vel; rangoPinta(rv);
+    $('#hojaVVel').textContent = ef.vel ? ef.vel + ' % de la general' : 'Como la general';
   }
   const opciones = [[0, 'Como el general', null], [16, 'Al azar', AZAR_MUESTRA.slice(0, 4)], [15, 'Solo azul', SOLO_AZUL], [14, 'Mis colores', S.c]]
     .concat(TEMAS.slice(1).map((t, i) => [i + 1, t[0], t[1]]));
@@ -1718,7 +1718,7 @@ $$('#hojaSegDur button').forEach(b => b.addEventListener('click', () => {
 $('#hojaDur').addEventListener('input', (e) => { rangoPinta(e.target); cambiarHoja({dur: +e.target.value}); });
 $$('#hojaSegVel button').forEach(b => b.addEventListener('click', () => {
   const ef = EF[hojaN]; if (!ef) return;
-  cambiarHoja({vel: +b.dataset.v ? (ef.vel || S.s) : 0});
+  cambiarHoja({vel: +b.dataset.v ? (ef.vel || 100) : 0});
 }));
 $('#hojaVel').addEventListener('input', (e) => { rangoPinta(e.target); cambiarHoja({vel: +e.target.value}); });
 $('#hojaReset').addEventListener('click', () => { cambiarHoja({dur: 0, tema: 0, vel: 0}); aviso('Ajustes del efecto quitados'); });

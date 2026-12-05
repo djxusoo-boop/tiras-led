@@ -419,9 +419,12 @@ void aplicarTema(uint8_t t) {
   else temaAzar();
 }
 
+// La velocidad propia de un efecto es un % de la general: el fader los mueve a todos juntos
+uint8_t velDe(uint8_t v) { return v ? limitar((uint16_t)cfg.vel * v / 100, 20, 250) : cfg.vel; }
+
 void ajustarVelocidad() {
   AjusteEf aj; leerAjuste(efActual, aj);
-  velEf = aj.vel ? aj.vel : cfg.vel;
+  velEf = velDe(aj.vel);
   ponerPeriodo();
 }
 
@@ -769,7 +772,7 @@ void ejecutar(uint8_t n) {
   AjusteEf aj; leerAjuste(n, aj);
   durEf = aj.dur ? aj.dur : (cfg.dur ? cfg.dur : pgm_read_byte(&LISTA[n].segundos));
   temaEf = aj.tema ? aj.tema : cfg.tema;
-  velEf = aj.vel ? aj.vel : cfg.vel;
+  velEf = velDe(aj.vel);
   ponerPeriodo();
   golpesEf = 0;
   limpiar();

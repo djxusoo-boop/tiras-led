@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Escenas de fábrica: 5 bancos de 16 (el orden es el de la matriz 4x4 de la Xone:K1, por filas).
+"""Escenas de fábrica: 6 bancos de 16 (el orden es el de la matriz 4x4 de la Xone:K1, por filas).
 
 Banco A lo diseñó un agente de DeepSeek y los bancos B, C y D otros tres; todo repasado a mano.
 El banco E (pared y techo) es para tiras en L: un tramo en la pared, detrás de la cabina, y el
@@ -16,7 +16,7 @@ directo.py) y sentido (0: los efectos salen de la pared, o del inicio de las tir
 la pared, o salen del final). Si no llevan pared ni sentido, 0 y 0: como antes, la tira entera.
 """
 
-BANCOS = ['Esenciales', 'Estrobos', 'Ambientes', 'Estilos', 'Pared y techo']
+BANCOS = ['Esenciales', 'Estrobos', 'Ambientes', 'Estilos', 'Pared y techo', 'Tiras y tramos']
 
 ESCENAS_FABRICA = [
     # ---------------- banco A · Esenciales: lo de siempre, ordenado por energía ----------------
@@ -325,4 +325,73 @@ ESCENAS_FABRICA = [
      'efectos': ['efLaser', 'efApilar', 'efCarga'], 'modo': 0, 'tema': 11,
      'zonas': 0, 'vel': 130, 'pulso': 90, 'frase': 4, 'velRitmo': 1, 'dur': 0, 'estrobo': 0,
      'pared': 0, 'sentido': 1},
+    # ---------------- banco F · Tiras y tramos: tira a tira, por tramos y barridos (pared y techo) ----------------
+    # fila 1: tranquila
+    {'nombre': 'Una a una', 'desc': 'Se enciende una tira, luego la otra, y vuelta', 'color': '#4f8cff',
+     'efectos': ['efUnaAUna', 'efLlenarVaciar'], 'modo': 1, 'tema': 2,
+     'zonas': 0, 'vel': 80, 'pulso': 20, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 0,
+     'pared': 0, 'sentido': 0},
+    {'nombre': 'Ola de tiras', 'desc': 'El brillo pasa suave de tira en tira, de la pared al fondo', 'color': '#00c2c7',
+     'efectos': ['efOlaColumnas', 'efCentroFuera'], 'modo': 1, 'tema': 3,
+     'zonas': 0, 'vel': 70, 'pulso': 0, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 0,
+     'pared': 0, 'sentido': 0},
+    {'nombre': 'Cortina', 'desc': 'Se abre desde la tira del medio y se cierra', 'color': '#c084fc',
+     'efectos': ['efCortina', 'efCentroFuera'], 'modo': 1, 'tema': 13,
+     'zonas': 0, 'vel': 70, 'pulso': 10, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 0,
+     'pared': 4, 'sentido': 0},
+    {'nombre': 'Barrido lento', 'desc': 'Barridos que cruzan todas las tiras y bajan por la pared', 'color': '#ffb347',
+     'efectos': ['efBarrido', 'efDiagonal'], 'modo': 1, 'tema': 10,
+     'zonas': 0, 'vel': 60, 'pulso': 0, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 0,
+     'pared': 0, 'sentido': 0},
+    # fila 2: con groove
+    {'nombre': 'Persecución', 'desc': 'Cada golpe enciende la siguiente tira', 'color': '#ff2d95',
+     'efectos': ['efPersecucion', 'efUnaAUna'], 'modo': 0, 'tema': 5,
+     'zonas': 0, 'vel': 100, 'pulso': 60, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 2, 'sentido': 0},
+    {'nombre': 'Alternas', 'desc': 'Tiras pares y nones a contratiempo', 'color': '#ff7a1a',
+     'efectos': ['efAlternas', 'efSirena'], 'modo': 0, 'tema': 7,
+     'zonas': 0, 'vel': 100, 'pulso': 50, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 0, 'sentido': 0},
+    {'nombre': 'Cuatro tiempos', 'desc': 'La tira en 4 tramos: un tramo por golpe', 'color': '#b6ff00',
+     'efectos': ['efCuatroTiempos', 'efSubida'], 'modo': 1, 'tema': 12,
+     'zonas': 0, 'vel': 100, 'pulso': 60, 'frase': 8, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 1, 'sentido': 0},
+    {'nombre': 'Barrido al golpe', 'desc': 'Una franja cruza las tiras en cada golpe, por la pared y el techo', 'color': '#22d3ee',
+     'efectos': ['efBarridoRitmo', 'efOndasRitmo'], 'modo': 0, 'tema': 1,
+     'zonas': 0, 'vel': 100, 'pulso': 50, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 0, 'sentido': 1},
+    # fila 3: a tope
+    {'nombre': 'Ráfaga de tiras', 'desc': 'Tira a tira muy rápido, con estrobo cada compás', 'color': '#ff0033',
+     'efectos': ['efPersecucion', 'efAlternas', 'efGolpes'], 'modo': 0, 'tema': 8,
+     'zonas': 0, 'vel': 140, 'pulso': 120, 'frase': 2, 'velRitmo': 1, 'dur': 0, 'estrobo': 1,
+     'pared': 5, 'sentido': 0},
+    {'nombre': 'Tramos', 'desc': 'Tramos que se encienden a golpes con fogonazos en el 2 y el 4', 'color': '#ffd166',
+     'efectos': ['efCuatroTiempos', 'efEstroboCompas'], 'modo': 0, 'tema': 4,
+     'zonas': 0, 'vel': 120, 'pulso': 100, 'frase': 2, 'velRitmo': 0, 'dur': 0, 'estrobo': 5,
+     'pared': 2, 'sentido': 0},
+    {'nombre': 'Láser cruzado', 'desc': 'Rayos por tiras al azar y frentes que se cruzan', 'color': '#a855f7',
+     'efectos': ['efLaser', 'efContrarios', 'efCruce'], 'modo': 0, 'tema': 13,
+     'zonas': 0, 'vel': 130, 'pulso': 90, 'frase': 2, 'velRitmo': 1, 'dur': 0, 'estrobo': 2,
+     'pared': 0, 'sentido': 0},
+    {'nombre': 'Diagonales', 'desc': 'Escaleras de luz que suben y bajan por las tiras', 'color': '#38bdf8',
+     'efectos': ['efDiagonal', 'efBarrido', 'efRayas'], 'modo': 0, 'tema': 6,
+     'zonas': 0, 'vel': 120, 'pulso': 70, 'frase': 2, 'velRitmo': 1, 'dur': 0, 'estrobo': 3,
+     'pared': 3, 'sentido': 0},
+    # fila 4: especiales
+    {'nombre': 'Llenar y vaciar', 'desc': 'Las tiras se encienden una tras otra y se apagan', 'color': '#f472b6',
+     'efectos': ['efLlenarVaciar', 'efCarga'], 'modo': 1, 'tema': 11,
+     'zonas': 0, 'vel': 90, 'pulso': 40, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 0, 'sentido': 0},
+    {'nombre': 'Relámpagos', 'desc': 'Fogonazos en tiras sueltas sobre la pared a oscuras', 'color': '#e0f2fe',
+     'efectos': ['efRelampagos', 'efTormenta'], 'modo': 0, 'tema': 2,
+     'zonas': 0, 'vel': 100, 'pulso': 0, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 6, 'sentido': 0},
+    {'nombre': 'Sirena', 'desc': 'Tiras alternas en dos colores, la pared con chispas', 'color': '#ef4444',
+     'efectos': ['efSirena', 'efAlternas'], 'modo': 0, 'tema': 8,
+     'zonas': 0, 'vel': 100, 'pulso': 40, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 20, 'sentido': 0},
+    {'nombre': 'Gran final', 'desc': 'Todo junto: tiras, barridos y estrobo siempre', 'color': '#ffffff',
+     'efectos': ['efGolpes', 'efBarridoRitmo', 'efPersecucion'], 'modo': 0, 'tema': 10,
+     'zonas': 0, 'vel': 150, 'pulso': 150, 'frase': 1, 'velRitmo': 1, 'dur': 0, 'estrobo': 6,
+     'pared': 5, 'sentido': 0},
 ]

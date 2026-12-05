@@ -88,7 +88,7 @@ const uint32_t TEMAS[][4] PROGMEM = {
   {CIAN,    AZUL,     TURQUESA, BLANCO},   //  3 oceano
   {ROJO,    NARANJA,  AMARILLO, CALIDO},   //  4 fuego
   {MAGENTA, CIAN,     VIOLETA,  BLANCO},   //  5 neon
-  {VERDE,   TURQUESA, CIAN,     BLANCO},   //  6 selva
+  {VERDE,   TURQUESA, LIMA,     BLANCO},   //  6 selva: acento lima, mas organico
   {NARANJA, ROSA,     VIOLETA,  CALIDO},   //  7 atardecer
   {ROJO,    AZUL,     VIOLETA,  BLANCO},   //  8 policia
   {ROJO,    VERDE,    AMARILLO, CALIDO},   //  9 navidad
@@ -422,10 +422,10 @@ void pintarPared() {
 void efBarrido() {
   int pos = -3; uint8_t c = 0; bool ida = true;
   while (sigue()) {
-    fundir(185);
+    fundir(205);   // estela mas larga y luminosa
     cambiarColor(3, c);
     for (uint8_t t = 0; t < nT; t++)
-      for (uint8_t k = 0; k < 3; k++) {
+      for (uint8_t k = 0; k < 4; k++) {   // cometa un LED mas larga
         int p = pos - k;
         poner(t, ida ? p : nL - 1 - p, 255, 3);
       }
@@ -439,15 +439,15 @@ void efBarrido() {
 void efDiagonal() {
   int pos = 0; bool ida = true;
   while (sigue()) {
-    fundir(175);
+    fundir(195);   // estela mas larga
     for (uint8_t t = 0; t < nT; t++)
-      for (uint8_t k = 0; k < 3; k++) {
-        int p = pos - t * 10 - k;
+      for (uint8_t k = 0; k < 4; k++) {   // estela de 4 LED
+        int p = pos - t * 12 - k;   // mas inclinacion entre tiras
         poner(t, ida ? p : nL - 1 - p, 255, t % 3);
       }
     mostrar();
     pos += 3;
-    if (pos > nL + nT * 10 + 30) { pos = 0; ida = !ida; }
+    if (pos > nL + nT * 12 + 30) { pos = 0; ida = !ida; }
   }
 }
 
@@ -506,11 +506,11 @@ void efMeteoros() {
   int16_t pos[MAX_TIRAS]; int8_t vel[MAX_TIRAS]; uint8_t col[MAX_TIRAS];
   for (uint8_t t = 0; t < MAX_TIRAS; t++) { vel[t] = 0; pos[t] = 0; col[t] = 0; }
   while (sigue()) {
-    fundirAzar(165);
+    fundirAzar(185);   // las colas duran mas y chisporrotean
     for (uint8_t t = 0; t < nT; t++) {
       cambiarColorTira(t, 3, col[t]);
       if (vel[t] == 0) {
-        if (azar(22) == 0) {
+        if (azar(16) == 0) {   // mas meteoros a la vez
           bool atras = rnd8() & 1;
           vel[t] = (2 + azar(3)) * (atras ? -1 : 1);
           pos[t] = atras ? nL - 1 : 0;
@@ -519,7 +519,7 @@ void efMeteoros() {
         continue;
       }
       int8_t paso = vel[t] > 0 ? 1 : -1;
-      for (uint8_t k = 0; k < 3; k++) poner(t, pos[t] - k * paso, 255, 3);
+      for (uint8_t k = 0; k < 4; k++) poner(t, pos[t] - k * paso, 255, 3);   // cabeza mas marcada
       pos[t] += vel[t];
       if (pos[t] < -5 || pos[t] > nL + 5) vel[t] = 0;
     }
@@ -531,10 +531,10 @@ void efMeteoros() {
 void efCruce() {
   int pos = 0;
   while (sigue()) {
-    fundir(170);
+    fundir(190);   // estela mas larga
     for (uint8_t t = 0; t < nT; t++)
-      for (uint8_t k = 0; k < 4; k++) {
-        int p = pos - k - t * 6;
+      for (uint8_t k = 0; k < 5; k++) {   // cometas mas largas
+        int p = pos - k - t * 8;   // mas desfase entre tiras
         poner(t, p, 255, 0);
         poner(t, nL - 1 - p, 255, 1);
       }
@@ -544,15 +544,15 @@ void efCruce() {
   }
 }
 
-// Serpiente: recorre todas las tiras siguiendo el cable (1, 2 o 3 serpientes)
+// Serpiente: recorre todas las tiras siguiendo el cable (2 o 3 serpientes)
 void efSerpiente() {
   int16_t cab = 0;
-  uint8_t n = 1 + azar(3);
+  uint8_t n = 2 + azar(2);   // casi siempre 2 o 3, mas juego
   while (sigue()) {
     fundir(225);
     int16_t tot = totalLeds();
     for (uint8_t s = 0; s < n; s++)
-      for (uint8_t k = 0; k < 4; k++) ponerCamino(cab + s * (tot / n) - k, 255, s);
+      for (uint8_t k = 0; k < 5; k++) ponerCamino(cab + s * (tot / n) - k, 255, s);   // cola mas larga
     mostrar();
     cab += 4;
     if (cab >= tot) cab -= tot;
@@ -564,17 +564,17 @@ void efBolas() {
   float h[MAX_TIRAS], v[MAX_TIRAS];
   for (uint8_t t = 0; t < MAX_TIRAS; t++) { int a = nL - 5 - t * 15; h[t] = a > 0 ? a : 0; v[t] = 0; }
   while (sigue()) {
-    fundir(130);
+    fundir(175);   // estela visible detras de cada bola
     for (uint8_t t = 0; t < nT; t++) {
-      v[t] -= 0.18f;
+      v[t] -= 0.16f;   // caida un poco mas flotante
       h[t] += v[t];
       if (h[t] <= 0) {
         h[t] = 0;
-        v[t] = -v[t] * 0.82f;
+        v[t] = -v[t] * 0.86f;   // rebote con mas vida
         if (v[t] < 1.5f) v[t] = 6.0f + azar(20) * 0.1f;   // se relanza
       }
       if (h[t] > nL - 3) { h[t] = nL - 3; v[t] = 0; }
-      puntoSuave(t, (int16_t)(h[t] * 16), 255, t % 4, 3);
+      puntoSuave(t, (int16_t)(h[t] * 16), 255, t % 4, 4);   // bola mas ancha
     }
     mostrar();
   }
@@ -616,8 +616,8 @@ void efDisparos() {
   Disparo d[N];
   for (uint8_t k = 0; k < N; k++) d[k].t = -1;
   while (sigue()) {
-    fundir(110);
-    if (azar(4) == 0)
+    fundir(150);   // la estela del rayo dura un poco mas
+    if (azar(3) == 0)   // disparan mas a menudo
       for (uint8_t k = 0; k < N; k++) if (d[k].t < 0) {
         bool atras = rnd8() & 1;
         d[k].t = azar(nT);
@@ -715,7 +715,7 @@ void efPulsos() {
   for (uint8_t k = 0; k < N; k++) p[k].t = -1;
   while (sigue()) {
     limpiar();
-    if (azar(5) == 0)
+    if (azar(4) == 0)   // salen mas ondas
       for (uint8_t k = 0; k < N; k++) if (p[k].t < 0) {
         bool atras = rnd8() & 1;
         p[k].t = azar(nT);
@@ -725,7 +725,7 @@ void efPulsos() {
         break;
       }
     for (uint8_t k = 0; k < N; k++) if (p[k].t >= 0) {
-      campana(p[k].t, p[k].pos, 10, p[k].c);
+      campana(p[k].t, p[k].pos, 12, p[k].c);   // ondas mas anchas y visibles
       p[k].pos += p[k].vel;
       if (p[k].pos < -12 * 16 || p[k].pos > (nL + 12) * 16) p[k].t = -1;
     }
@@ -795,12 +795,12 @@ void efOlaColumnas() {
 // Relampagos: fogonazos en tiras al azar
 void efRelampagos() {
   while (sigue()) {
-    fundir(165);
-    if (azar(5) == 0) {
+    fundir(185);   // el fogonazo deja una estela corta
+    if (azar(4) == 0) {   // relampaguea algo mas
       uint8_t t = azar(nT);
       uint8_t c = azar(3) == 0 ? azar(3) : 3;
       columna(t, 255, c);
-      if (azar(3) == 0) columna(t + ((rnd8() & 1) ? 1 : -1), 150, c);
+      if (azar(2) == 0) columna(t + ((rnd8() & 1) ? 1 : -1), 190, c);   // vecina mas brillante
     }
     mostrar();
   }
@@ -857,16 +857,16 @@ void efLatido() {
 void efEcualizador() {
   uint8_t nivel[MAX_TIRAS], pico[MAX_TIRAS], espera[MAX_TIRAS];
   for (uint8_t t = 0; t < MAX_TIRAS; t++) { nivel[t] = 0; pico[t] = 0; espera[t] = 0; }
-  uint8_t z1 = (uint16_t)nL * 3 / 5, z2 = (uint16_t)nL * 5 / 6;
+  uint8_t z1 = (uint16_t)nL * 2 / 5, z2 = (uint16_t)nL * 3 / 4;   // tres zonas mas equilibradas
   uint8_t compas = 0;
   while (sigue()) {
     compas++;
-    bool bombo = (compas & 15) == 0;
+    bool bombo = (compas & 7) == 0;   // salto general mas a menudo
     limpiar();
     for (uint8_t t = 0; t < nT; t++) {
-      if (bombo || azar(7) == 0) { uint8_t n = nL / 3 + azar(nL * 2 / 3); if (n > nivel[t]) nivel[t] = n; }
-      else nivel[t] = nivel[t] > 4 ? nivel[t] - 4 : 0;
-      if (nivel[t] >= pico[t]) { pico[t] = nivel[t]; espera[t] = 15; }
+      if (bombo || azar(5) == 0) { uint8_t n = nL / 3 + azar(nL * 2 / 3); if (n > nivel[t]) nivel[t] = n; }   // barras mas nerviosas
+      else nivel[t] = nivel[t] > 5 ? nivel[t] - 5 : 0;   // bajan un poco mas rapido
+      if (nivel[t] >= pico[t]) { pico[t] = nivel[t]; espera[t] = 20; }
       else if (espera[t]) espera[t]--;
       else if (pico[t]) pico[t]--;
       for (uint8_t i = 0; i < nivel[t] && i < nL; i++) luz[t][i] = codificar(255, i < z1 ? 0 : (i < z2 ? 1 : 2));
@@ -979,7 +979,7 @@ void efAurora() {
         uint8_t b = seno((uint8_t)(i * 3 - fb + t * 41));
         uint8_t v = cuad((uint16_t)a * b >> 8);
         uint8_t s = seno((uint8_t)(i + (fa >> 1) + t * 30));
-        uint8_t c = s < 140 ? 0 : (s < 190 ? 1 : (s < 230 ? 2 : 3));
+        uint8_t c = s < 125 ? 0 : (s < 180 ? 1 : (s < 220 ? 2 : 3));   // mas turquesa y violeta
         luz[t][i] = codificar(v, c);
       }
     }
@@ -989,9 +989,9 @@ void efAurora() {
 
 // Fuego: llamas que suben desde el principio de cada tira
 uint8_t colorCalor(uint8_t q) {
-  if (q < 70) return codificar((q * 7) >> 1, 0);
-  if (q < 140) return codificar(255, 1);
-  if (q < 210) return codificar(255, 2);
+  if (q < 60) return codificar((q * 7) >> 1, 0);   // rojo mas bajo y profundo
+  if (q < 130) return codificar(255, 1);
+  if (q < 200) return codificar(255, 2);   // mas amarillo antes de la punta
   return codificar(255, 3);
 }
 void efFuego() {
@@ -1002,9 +1002,9 @@ void efFuego() {
     uint8_t celdas = (nL + 4) / 5;
     for (uint8_t t = 0; t < nT; t++) {
       uint8_t *h = calor + t * celdas;
-      for (uint8_t k = 0; k < celdas; k++) { uint8_t e = azar(34); h[k] = h[k] > e ? h[k] - e : 0; }
+      for (uint8_t k = 0; k < celdas; k++) { uint8_t e = azar(28); h[k] = h[k] > e ? h[k] - e : 0; }   // llamas mas altas
       for (uint8_t k = celdas - 1; k >= 2; k--) h[k] = ((uint16_t)h[k - 1] + h[k - 2] + h[k - 2]) * 85 >> 8;
-      if (azar(255) < 130) { uint8_t k = azar(celdas < 6 ? celdas : 6); uint16_t n = h[k] + 150 + azar(100); h[k] = n > 255 ? 255 : n; }
+      if (azar(255) < 160) { uint8_t k = azar(celdas < 6 ? celdas : 6); uint16_t n = h[k] + 150 + azar(100); h[k] = n > 255 ? 255 : n; }   // mas chispas en la base
       for (uint8_t k = 0; k < celdas; k++) {
         uint8_t a = h[k], b = k + 1 < celdas ? h[k + 1] : 0;
         for (uint8_t s = 0; s < 5; s++) {
@@ -1025,12 +1025,12 @@ void efMatrix() {
   int16_t pos[MAX_TIRAS][3]; uint8_t vel[MAX_TIRAS][3];
   for (uint8_t t = 0; t < MAX_TIRAS; t++) for (uint8_t g = 0; g < 3; g++) { pos[t][g] = -1; vel[t][g] = 1; }
   while (sigue()) {
-    fundir(222);
+    fundir(235);   // colas verdes mas largas
     cambiarColor(3, 0);
     for (uint8_t t = 0; t < nT; t++)
       for (uint8_t g = 0; g < 3; g++) {
         if (pos[t][g] < 0) {
-          if (azar(45) == 0) { pos[t][g] = nL - 1; vel[t][g] = 1 + azar(3); }
+          if (azar(34) == 0) { pos[t][g] = nL - 1; vel[t][g] = 1 + azar(3); }   // gotas mas frecuentes
           continue;
         }
         for (uint8_t k = 0; k < vel[t][g]; k++) fijar(t, pos[t][g] - k, 255, 3);
@@ -1081,15 +1081,15 @@ void efTitilar() {
   Estrella e[N];
   for (uint8_t k = 0; k < N; k++) {
     e[k].t = azar(nT) | (azar(4) << 4); e[k].i = azar(nL);
-    e[k].fase = rnd8(); e[k].vel = 3 + azar(6);
+    e[k].fase = rnd8(); e[k].vel = 4 + azar(7);
   }
   while (sigue()) {
-    todo(14, 0);
+    todo(28, 0);   // fondo algo mas visible con la gamma
     for (uint8_t k = 0; k < N; k++) {
       uint8_t antes = e[k].fase;
       e[k].fase += e[k].vel;
       if (e[k].fase < antes) {
-        e[k].t = azar(nT) | (azar(4) << 4); e[k].i = azar(nL); e[k].vel = 3 + azar(6);
+        e[k].t = azar(nT) | (azar(4) << 4); e[k].i = azar(nL); e[k].vel = 4 + azar(7);   // titileo mas variado
       }
       poner(e[k].t & 15, e[k].i, cuad(tri(e[k].fase)), e[k].t >> 4);
     }
@@ -1144,8 +1144,8 @@ void efGotas() {
   Gota g[N];
   for (uint8_t k = 0; k < N; k++) g[k].t = -1;
   while (sigue()) {
-    fundir(150);
-    if (azar(6) == 0)
+    fundir(175);   // las ondas dejan un rastro mas largo
+    if (azar(5) == 0)   // caen mas gotas
       for (uint8_t k = 0; k < N; k++) if (g[k].t < 0) {
         g[k].t = azar(nT); g[k].i = azar(nL); g[k].r = 0; g[k].c = azar(3);
         break;
@@ -1173,9 +1173,9 @@ void efFuegosArtificiales() {
   const uint8_t NCH = 36;
   Chispa ch[NCH];
   for (uint8_t k = 0; k < NCH; k++) ch[k].vida = 0;
-  int8_t ct[2] = {-1, -1}; int16_t cp[2] = {0, 0}, cv[2] = {0, 0}; uint8_t espera[2] = {3, 30};
+  int8_t ct[2] = {-1, -1}; int16_t cp[2] = {0, 0}, cv[2] = {0, 0}; uint8_t espera[2] = {3, 24};
   while (sigue()) {
-    fundir(185);
+    fundir(195);   // las chispas dejan estela
     for (uint8_t r = 0; r < 2; r++) {
       if (ct[r] < 0) {
         if (espera[r]) espera[r]--;
@@ -1191,7 +1191,7 @@ void efFuegosArtificiales() {
         uint8_t c = azar(3);
         segmento(ct[r], ya - 3, ya + 3, 255, 3);
         uint8_t n = 0;
-        for (uint8_t k = 0; k < NCH && n < 18; k++) if (!ch[k].vida) {
+        for (uint8_t k = 0; k < NCH && n < 22; k++) if (!ch[k].vida) {   // explosion mas generosa
           int8_t t = ct[r] + (int8_t)azar(3) - 1;
           ch[k].pos = cp[r];
           ch[k].vel = (int16_t)azar(180) - 90;
@@ -1251,7 +1251,7 @@ void efTormenta() {
   for (uint8_t k = 0; k < N; k++) { gt[k] = -1; gp[k] = 0; }
   uint8_t patron = 0, sub = 0, rt = 0; int r0 = 0, r1 = 0;
   while (sigue()) {
-    fundir(140);
+    fundir(165);   // la lluvia deja rastro
     if (azar(2) == 0)
       for (uint8_t k = 0; k < N; k++) if (gt[k] < 0) { gt[k] = azar(nT); gp[k] = nL - 1; break; }
     for (uint8_t k = 0; k < N; k++) if (gt[k] >= 0) {
@@ -1259,7 +1259,7 @@ void efTormenta() {
       gp[k] -= 3;
       if (gp[k] < 0) gt[k] = -1;
     }
-    if (!patron && azar(70) == 0) {
+    if (!patron && azar(50) == 0) {   // relampaguea mas a menudo
       patron = RAYOS[azar(4)]; rt = azar(nT); r0 = azar(nL / 2 + 1); r1 = r0 + nL / 4 + azar(nL / 2 + 1); sub = 0;
     }
     if (patron) {
@@ -1281,8 +1281,8 @@ void efOlas() {
         uint8_t a = seno((uint8_t)(i * 4 - f1 + t * 30));
         uint8_t b = seno((uint8_t)(i * 7 + f2 - t * 20));
         uint8_t s = ((uint16_t)a * 3 + b) >> 2;
-        uint8_t c = s < 150 ? 0 : (s < 195 ? 1 : (s < 232 ? 2 : 3));
-        luz[t][i] = codificar(40 + ((uint16_t)s * 215 >> 8), c);
+        uint8_t c = s < 140 ? 0 : (s < 188 ? 1 : (s < 228 ? 2 : 3));   // mas espuma en las crestas
+        luz[t][i] = codificar(48 + ((uint16_t)s * 207 >> 8), c);   // fondo azul algo mas visible
       }
     }
     mostrar();
@@ -1367,8 +1367,8 @@ void efGolpes() {
 void efPersecucion() {
   uint8_t total = nT > 1 ? nT : 4, vuelta = 2 * total - 2;
   while (sigue()) {
-    fundir(145);
-    uint8_t c = (nGolpe >> 2) % 3, t = nGolpe % vuelta;   // va y vuelve, una tira por golpe
+    fundir(165);   // la persecucion deja una estela mas larga
+    uint8_t c = (nGolpe >> 2) & 3, t = nGolpe % vuelta;   // un compas de cada cuatro va en blanco
     if (t >= total) t = vuelta - t;
     if (nT > 1) columna(t, 255, c);
     else {
@@ -1401,7 +1401,7 @@ void efEstroboCompas() {
   uint8_t par = 0;
   while (sigue()) {
     uint8_t k = nGolpe & 15;
-    todo(6 + (seno((uint8_t)(ahora() >> 3)) >> 5), 0);
+    todo(20 + (seno((uint8_t)(ahora() >> 3)) >> 4), 0);   // fondo que respira, visible con la gamma
     if (k == 15 ? (par & 1) : ((k & 1) && faseGolpe() < 24)) todo(255, 3);
     par++;
     mostrar();
@@ -1430,10 +1430,10 @@ void efOndasRitmo() {
   while (sigue()) {
     uint8_t c = nGolpe & 3;
     int16_t r = (uint16_t)faseGolpe() * mitad / 255;
-    fundir(140);
+    fundir(165);   // la onda deja rastro entre golpes
     for (uint8_t t = 0; t < nT; t++) {
-      campana(t, (int16_t)mitad * 16 + r * 16, 5, c);
-      campana(t, (int16_t)mitad * 16 - r * 16, 5, c);
+      campana(t, (int16_t)mitad * 16 + r * 16, 6, c);   // ondas mas anchas
+      campana(t, (int16_t)mitad * 16 - r * 16, 6, c);
     }
     mostrar();
   }
@@ -1479,7 +1479,7 @@ void efLaser() {
       int16_t p = (uint16_t)f * (nL + 12) / 128 - 6;
       for (uint8_t t = 0; t < nT; t++) {
         if (!((cols >> t) & 1)) continue;
-        for (uint8_t k = 0; k < 7; k++)
+        for (uint8_t k = 0; k < 8; k++)   // estela un LED mas larga
           poner(t, p - k, 255 - k * 34, k ? c : 3);
       }
     }
@@ -1494,7 +1494,7 @@ void efAlternas() {
     uint8_t ini = ((b & 1) && nT > 1) ? 1 : 0;
     uint8_t v = cuad(255 - faseGolpe());
     limpiar();
-    for (uint8_t t = ini; t < nT; t += 2) columna(t, v, b & 1);
+    for (uint8_t t = ini; t < nT; t += 2) columna(t, v, b);   // los 4 golpes usan los 4 colores (el 4o, blanco)
     mostrar();
   }
 }

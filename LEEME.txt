@@ -278,3 +278,13 @@ CONEXIÓN
   Pin 6 del Arduino → DI de la primera tira. GND del Arduino al GND de la fuente.
   BI de la primera tira → GND. Botón opcional entre el pin 2 y GND
   (pulsar = siguiente efecto, mantener 1,5 s = solo azul / colores).
+
+NOVEDADES (5 de diciembre de 2026)
+  - Banco F «Tiras y tramos»: 16 escenas tira a tira, por tramos, alternas y barridos,
+    por la pared y el techo (en la K1, el encoder izquierdo llega hasta el banco F).
+  - La velocidad propia de cada efecto es ahora un % de la general: el fader de velocidad
+    los mueve todos juntos. Se han igualado (los rápidos van al 35-60 %); se cambia en la
+    app, en la hoja de cada efecto, «Más lento o rápido».
+  - Curva de luz con más contraste y estelas más largas en barridos, meteoros, bolas,
+    persecución, lluvia, fuegos artificiales y ecualizador.
+
