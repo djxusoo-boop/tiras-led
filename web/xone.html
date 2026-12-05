@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Xone:K1 · Panel en vivo</title>
+<style>
+:root{
+  --bg:#000;
+  --panel:#0a0b0d;
+  --panel2:#101216;
+  --panel3:#15181d;
+  --line:#292e36;
+  --line2:#363d47;
+  --text:#f3f5f7;
+  --muted:#929aa5;
+  --dim:#59616d;
+  --cyan:#00e5ff;
+  --magenta:#ff00a0;
+  --lime:#b6ff00;
+  --green:#3dff88;
+  --amber:#ffd34d;
+  --red:#ff3b4e;
+  --violet:#9d5cff;
+  --radius:13px;
+}
+*{box-sizing:border-box}
+html{background:#000;overflow-x:hidden;-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  min-height:100vh;
+  min-height:100dvh;
+  overflow-x:hidden;
+  color:var(--text);
+  background:
+    radial-gradient(1100px 600px at 15% -10%,rgba(0,229,255,.075),transparent 62%),
+    radial-gradient(900px 650px at 105% 5%,rgba(255,0,160,.055),transparent 58%),
+    radial-gradient(800px 500px at 50% 110%,rgba(182,255,0,.035),transparent 60%),
+    #030304;
+  font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+.app{
+  width:100%;
+  max-width:1540px;
+  margin:0 auto;
+  padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:clamp(9px,1.2vw,16px);
+  align-items:start;
+}
+.machine{
+  width:100%;
+  min-width:0;
+  padding:clamp(8px,1.1vw,16px);
+  border:1px solid #242932;
+  border-radius:18px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.025),transparent 18%),
+    linear-gradient(145deg,#0b0d10,#060708 55%,#0b0c0f);
+  box-shadow:0 24px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.masthead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 8px;border-bottom:1px solid #1d2229;margin-bottom:clamp(8px,1vw,14px)}
+.brand{display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap}
+.brand-x{font-size:clamp(19px,2.2vw,34px);font-weight:900;letter-spacing:.16em;line-height:1}
+.brand-k{font-size:clamp(22px,2.5vw,39px);font-weight:900;line-height:1;color:var(--lime);text-shadow:0 0 18px rgba(182,255,0,.5)}
+.brand-sub{font-size:clamp(6px,.55vw,9px);font-weight:800;letter-spacing:.22em;color:var(--dim);align-self:center}
+.live-pill{display:flex;align-items:center;gap:6px;flex:none;border:1px solid #2b333c;background:#0b0e11;border-radius:999px;padding:4px 8px;font-size:clamp(8px,.7vw,11px);font-weight:900;letter-spacing:.14em;color:var(--muted)}
+.live-pill i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:blink 1.8s infinite}
+.offline .live-pill i{background:var(--red);box-shadow:0 0 10px var(--red)}
+.block{display:flex;flex-direction:column;gap:7px;margin-top:clamp(9px,1.15vw,16px)}
+.block-title{display:flex;align-items:center;gap:7px;font-size:clamp(9px,.62vw + 5.4px,12px);font-weight:900;letter-spacing:.16em;color:#b9c0c9;text-transform:uppercase;white-space:nowrap}
+.block-num{color:var(--cyan);border:1px solid #2c3540;border-radius:4px;padding:1px 4px;line-height:1.2;font-size:.9em}
+.block-rule{height:1px;flex:1;background:linear-gradient(90deg,#2b3139,transparent)}
+.matrix-mode{margin-left:auto;color:var(--green);border:1px solid rgba(61,255,136,.3);border-radius:999px;padding:2px 7px;font-size:.88em;letter-spacing:.09em;background:rgba(61,255,136,.06)}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,.7vw,9px);min-width:0}
+.control{
+  --accent:var(--cyan);
+  position:relative;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:clamp(3px,.42vw,6px);
+  padding:clamp(5px,.55vw,9px);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:linear-gradient(180deg,rgba(255,255,255,.032),rgba(255,255,255,0) 42%),linear-gradient(160deg,#111318,#090a0c);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 14px rgba(0,0,0,.28);
+  overflow:hidden;
+  transition:border-color .25s ease,box-shadow .25s ease,background .25s ease,transform .18s ease;
+}
+.control::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.32;transition:opacity .25s}
+.ctl-name{
+  width:100%;
+  min-height:2.1em;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  font-size:clamp(10px,.8vw + 5.7px,16px);
+  font-weight:900;
+  line-height:1.05;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:#c7cdd5;
+  overflow-wrap:anywhere;
+}
+.ctl-value{
+  width:100%;
+  text-align:center;
+  font-size:clamp(14px,1.2vw + 7px,24px);
+  font-weight:900;
+  line-height:1.1;
+  color:var(--text);
+  overflow:hidden;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow-wrap:anywhere;
+}
+.ctl-sub{
+  width:100%;
+  text-align:center;
+  font-size:clamp(8px,.5vw + 5px,12px);
+  font-weight:700;
+  line-height:1.2;
+  letter-spacing:.06em;
+  color:var(--muted);
+  overflow:hidden;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow-wrap:anywhere;
+}
+.dial-wrap{position:relative;width:clamp(44px,10vw,82px);aspect-ratio:1;flex:none}
+.encoder .dial-wrap{width:clamp(41px,8.8vw,72px)}
+.dial{display:block;width:100%;height:100%;overflow:visible}
+.dial-track,.dial-value{fill:none;stroke-width:7;stroke-linecap:round;transform:rotate(135deg);transform-origin:50% 50%}
+.dial-track{stroke:#242a32;stroke-dasharray:75 100}
+.dial-value{stroke:var(--accent);stroke-dasharray:0 100;filter:drop-shadow(0 0 3px var(--accent));transition:stroke-dasharray .2s ease,stroke .25s ease}
+.dial-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;line-height:1}
+.dial-center .num{font-size:clamp(12px,1.45vw,23px);font-weight:900;letter-spacing:-.02em}
+.dial-center .tiny{font-size:clamp(6px,.42vw,9px);font-weight:800;letter-spacing:.1em;color:var(--muted);margin-top:2px;text-transform:uppercase}
+.encoder{min-height:clamp(124px,16vh,176px);justify-content:flex-start}
+.beat-dots{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:1px}
+.beat-dots i{width:clamp(5px,.5vw,8px);height:clamp(5px,.5vw,8px);border-radius:50%;background:#222831;border:1px solid #3b434d;transition:background .07s,box-shadow .07s,transform .07s}
+.beat-dots i.on{background:var(--lime);border-color:var(--lime);box-shadow:0 0 11px var(--lime);transform:scale(1.25)}
+.pot{min-height:clamp(116px,14.5vh,152px);justify-content:flex-start}
+.swatches{display:flex;align-items:center;justify-content:center;gap:clamp(2px,.3vw,4px);width:100%;min-height:10px}
+.swatches i{width:clamp(7px,.75vw,11px);height:clamp(7px,.75vw,11px);border-radius:50%;border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 0 3px rgba(0,0,0,.8),0 0 5px rgba(255,255,255,.08)}
+.level{width:100%;height:5px;border-radius:999px;background:#222831;overflow:hidden;margin-top:1px;border:1px solid #303741}
+.level span{display:block;height:100%;width:0;border-radius:999px;background:var(--green);box-shadow:0 0 8px currentColor;transition:width .18s ease,background .25s ease}
+.fader{min-height:clamp(186px,25vh,248px);justify-content:flex-start}
+.fader-body{display:flex;align-items:stretch;justify-content:center;gap:4px;height:clamp(93px,13.5vh,150px);width:100%;padding:4px 0 1px}
+.fader-scale{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;font-size:clamp(6px,.4vw,8px);line-height:1;color:var(--dim);font-weight:700;padding:1px 0}
+.fader-track{position:relative;width:clamp(18px,2.8vw,30px);border:1px solid #333a44;border-radius:999px;background:linear-gradient(90deg,#050607,#0d0f13 50%,#050607);box-shadow:inset 0 0 8px #000}
+.fader-fill{position:absolute;left:3px;right:3px;bottom:6px;height:calc((100% - 12px) * var(--p,0));border-radius:999px;background:var(--accent);opacity:.72;box-shadow:0 0 14px var(--accent);transition:height .2s ease}
+.fader-thumb{position:absolute;left:50%;bottom:calc(6px + (100% - 12px) * var(--p,0));width:calc(100% + 8px);height:clamp(8px,.9vw,13px);border-radius:3px;transform:translate(-50%,50%);background:linear-gradient(#eef1f4,#7c8590 45%,#3c434c);border:1px solid #08090b;box-shadow:0 2px 5px #000,0 0 9px var(--accent);transition:bottom .2s ease}
+.center-mark{position:absolute;left:50%;top:50%;width:calc(100% + 15px);height:1px;background:var(--amber);transform:translate(-50%,-50%);opacity:.9;box-shadow:0 0 6px rgba(255,211,77,.7)}
+.center-mark::after{content:"100";position:absolute;right:calc(100% + 3px);top:-4px;font-size:6px;color:var(--amber);font-weight:800;letter-spacing:.02em}
+.fader-value{width:100%;text-align:center;font-size:clamp(15px,1.2vw + 8px,24px);font-weight:900;line-height:1.05;overflow-wrap:anywhere}
+.fader-value.text{font-size:clamp(10px,.55vw + 6px,14px);line-height:1.1}
+.keys .key{min-height:clamp(39px,5.1vh,58px)}
+.key{
+  --accent:var(--cyan);
+  position:relative;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:4px 3px;
+  border:1px solid #303740;
+  border-radius:10px;
+  background:linear-gradient(180deg,#14171c,#0b0d10);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 4px 10px rgba(0,0,0,.3);
+  color:#abb2bc;
+  text-align:center;
+  font-size:clamp(9px,.6vw + 5px,12px);
+  font-weight:900;
+  line-height:1.05;
+  letter-spacing:.045em;
+  text-transform:uppercase;
+  overflow-wrap:anywhere;
+  transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .1s ease;
+}
+.key .led{width:clamp(5px,.55vw,8px);height:clamp(5px,.55vw,8px);border-radius:50%;background:#252b33;border:1px solid #444c57;flex:none;transition:background .16s,box-shadow .16s}
+.key.on{border-color:var(--accent);background:var(--accent);color:#050607;box-shadow:0 0 0 1px var(--accent),0 0 20px -4px var(--accent);text-shadow:none}
+.key.on .led{background:#050607;border-color:#050607;box-shadow:0 0 8px rgba(0,0,0,.45)}
+.matrix-head{display:flex;align-items:baseline;gap:7px;min-width:0;font-size:clamp(8px,.55vw + 5px,11px);color:var(--muted);white-space:nowrap;overflow:hidden}
+.matrix-head b{color:var(--text);letter-spacing:.1em;font-size:1.15em;flex:none}
+.matrix-head span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.matrix-head em{margin-left:auto;color:var(--green);font-style:normal;font-weight:900;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.matrix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(3px,.5vw,7px)}
+.scene{
+  --scene-color:#68717d;
+  position:relative;
+  min-width:0;
+  min-height:clamp(44px,5.8vh,70px);
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 5px 4px 8px;
+  border:1px solid rgba(120,130,145,.28);
+  border-radius:9px;
+  background:rgba(255,255,255,.018);
+  font-size:clamp(8.5px,.62vw + 5.2px,14px);
+  font-weight:800;
+  line-height:1.05;
+  letter-spacing:.01em;
+  text-transform:none;
+  overflow:hidden;
+  transition:background .2s,border-color .2s,color .2s,box-shadow .2s,transform .2s;
+}
+.scene .n{font-size:.72em;color:var(--dim);flex:none;font-weight:800}
+.scene .sname{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere;text-shadow:0 1px 2px #000}
+.scene.active{background:rgba(61,255,136,.16)!important;border-color:var(--green)!important;color:#edfff4!important;box-shadow:0 0 0 1px rgba(61,255,136,.75),0 0 22px rgba(61,255,136,.48),inset 0 0 16px rgba(61,255,136,.12)!important;transform:translateY(-1px)}
+.scene.active::after{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--green);box-shadow:0 0 10px var(--green)}
+.nav{min-height:clamp(94px,12vh,128px);justify-content:center}
+.nav .mini-dial{position:relative;width:clamp(42px,6vw,64px);aspect-ratio:1;flex:none}
+.nav .mini-dial .dial-center .num{font-size:clamp(14px,1.7vw,24px)}
+.nav .nav-value{font-size:clamp(11px,.7vw + 6.5px,16px);font-weight:900;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.nav .nav-main{font-size:clamp(14px,.9vw + 8px,21px);font-weight:900;line-height:1;text-align:center;letter-spacing:.04em}
+.nav.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 24px -6px var(--accent),inset 0 0 18px rgba(255,255,255,.03)}
+.nav.on .nav-main,.nav.on .nav-value{color:var(--accent)}
+.status{
+  position:relative;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:clamp(9px,1.1vw,14px);
+  padding:clamp(11px,1.1vw,18px);
+  border:1px solid #242a33;
+  border-radius:18px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.03),transparent 16%),
+    radial-gradient(600px 260px at 100% 0%,rgba(0,229,255,.08),transparent 65%),
+    linear-gradient(155deg,#0d0f13,#060708);
+  box-shadow:0 24px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04);
+  overflow:hidden;
+}
+.status::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--cyan),var(--magenta),var(--lime),var(--cyan));opacity:.65}
+.status-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.conn{display:flex;align-items:center;gap:6px;min-width:0;font-size:clamp(9px,.65vw,12px);font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--green)}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);flex:none}
+.conn.offline{color:var(--red)}
+.conn.offline i{background:var(--red);box-shadow:0 0 10px var(--red)}
+.clock{font-size:clamp(10px,.75vw,14px);font-weight:800;letter-spacing:.08em;color:var(--muted);white-space:nowrap}
+.status-scene{padding-top:2px;min-width:0}
+.eyebrow{font-size:clamp(8px,.6vw,11px);font-weight:900;letter-spacing:.2em;color:var(--muted);margin-bottom:5px}
+.now-scene{font-size:clamp(27px,3.5vw,54px);font-weight:900;line-height:.93;letter-spacing:-.025em;color:var(--green);text-shadow:0 0 26px rgba(61,255,136,.22);overflow-wrap:anywhere;transition:color .3s,opacity .3s}
+.now-effect{font-size:clamp(17px,2vw,31px);font-weight:900;line-height:1.05;color:var(--cyan);margin-top:7px;overflow-wrap:anywhere;text-shadow:0 0 20px rgba(0,229,255,.14)}
+.now-meta{margin-top:8px;font-size:clamp(8px,.6vw,11px);font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.bpm-card{
+  --pulse:0;
+  position:relative;
+  border:1px solid #2e353f;
+  border-radius:15px;
+  padding:clamp(9px,1vw,15px);
+  background:linear-gradient(145deg,rgba(182,255,0,.055),rgba(255,255,255,.012) 45%,#090a0c);
+  box-shadow:0 0 calc(9px + var(--pulse) * 34px) rgba(182,255,0,calc(.08 + var(--pulse) * .12)),inset 0 1px 0 rgba(255,255,255,.04);
+  overflow:hidden;
+  transition:border-color .2s;
+  will-change:box-shadow;
+}
+.bpm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:clamp(7px,.55vw,10px);font-weight:900;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.bpm-source{text-align:right;color:var(--lime);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bpm-number{display:flex;align-items:baseline;gap:6px;margin:2px 0 4px}
+.bpm-number span{font-size:clamp(58px,8vw,114px);font-weight:900;line-height:.84;letter-spacing:-.055em;color:var(--lime);text-shadow:0 0 calc(7px + var(--pulse) * 30px) rgba(182,255,0,.38);transform:scale(calc(1 + var(--pulse) * .065));transform-origin:left bottom;will-change:transform}
+.bpm-number small{font-size:clamp(10px,.9vw,15px);font-weight:900;letter-spacing:.12em;color:var(--muted)}
+.beat-row{display:flex;gap:6px;align-items:center;margin:5px 0 7px}
+.beat-row i{height:clamp(5px,.6vw,8px);flex:1;border-radius:999px;background:#252b33;border:1px solid #3b434e;transition:background .07s,box-shadow .07s}
+.beat-row i.on{background:var(--lime);border-color:var(--lime);box-shadow:0 0 14px var(--lime)}
+.bpm-foot{display:flex;justify-content:space-between;gap:8px;font-size:clamp(8px,.6vw,11px);font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.status-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tile{min-width:0;border:1px solid #262c34;border-radius:10px;padding:7px 8px;background:rgba(255,255,255,.018)}
+.tile span{display:block;font-size:clamp(7px,.5vw,9px);font-weight:900;letter-spacing:.14em;color:var(--dim);margin-bottom:3px}
+.tile b{display:block;font-size:clamp(10px,.72vw + 4.5px,14px);font-weight:900;line-height:1.12;overflow-wrap:anywhere}
+.listen{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid #262c34;border-radius:10px;background:rgba(255,255,255,.018)}
+.listen span{font-size:clamp(7px,.5vw,9px);font-weight:900;letter-spacing:.14em;color:var(--dim);flex:none}
+.listen .level{flex:1;margin:0}
+.listen b{font-size:clamp(8px,.55vw,10px);color:var(--muted);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
+.alert{
+  display:none;
+  border:1px solid var(--red);
+  border-radius:10px;
+  padding:9px 10px;
+  background:#26070b;
+  color:#ff7b88;
+  text-align:center;
+  font-size:clamp(11px,.8vw,15px);
+  font-weight:900;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  box-shadow:0 0 24px rgba(255,59,78,.22);
+  animation:alertPulse 1.05s infinite alternate;
+}
+.offline .alert{display:block}
+.offline .now-scene,.offline .now-effect{opacity:.58}
+.status-foot{margin-top:auto;padding-top:4px;font-size:clamp(7px,.5vw,9px);font-weight:900;letter-spacing:.2em;color:#343b45;text-align:right}
+@keyframes blink{0%,45%{opacity:1}55%,100%{opacity:.35}}
+@keyframes alertPulse{from{box-shadow:0 0 10px rgba(255,59,78,.12)}to{box-shadow:0 0 30px rgba(255,59,78,.36)}}
+@media (orientation:landscape) and (min-width:820px){
+  .app{grid-template-columns:minmax(0,1.62fr) minmax(285px,.68fr);align-items:start}
+  .status{position:sticky;top:10px;max-height:calc(100dvh - 20px);overflow:auto;scrollbar-width:thin}
+}
+@media (max-width:430px){
+  .brand-sub{display:none}
+  .machine{padding:7px;border-radius:14px}
+  .control{border-radius:10px;padding:4px}
+  .ctl-name{min-height:2.4em;letter-spacing:.035em}
+  .fader-value.text{font-size:9px}
+  .matrix-head{flex-wrap:wrap;white-space:normal;row-gap:2px}
+  .matrix-head em{margin-left:0;max-width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <main class="machine" aria-label="Allen and Heath Xone K1 vista desde arriba">
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-x">XONE</span><span class="brand-k">K1</span><span class="brand-sub">ALLEN &amp; HEATH</span>
+      </div>
+      <div class="live-pill"><i></i><span id="liveText">CONECTANDO</span></div>
+    </header>
+
+    <section class="block">
+      <div class="block-title"><span class="block-num">01</span><span>Encoders</span><span class="block-rule"></span></div>
+      <div class="grid4" id="encoders"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-title"><span class="block-num">02</span><span>Potenciómetros</span><span class="block-rule"></span></div>
+      <div class="grid4" id="pots"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-title"><span class="block-num">03</span><span>Faders</span><span class="block-rule"></span></div>
+      <div class="grid4" id="faders"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-title"><span class="block-num">04</span><span>Botones</span><span class="block-rule"></span></div>
+      <div class="grid4 keys" id="keys"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-title"><span class="block-num">05</span><span>Matriz de escenas</span><span class="matrix-mode" id="matrixMode">ESCENAS</span><span class="block-rule"></span></div>
+      <div class="matrix-head"><b id="matrixBank">BANCO A</b><span id="matrixName">Esenciales</span><em id="matrixNow">—</em></div>
+      <div class="matrix" id="matrix"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-title"><span class="block-num">06</span><span>Navegación</span><span class="block-rule"></span></div>
+      <div class="grid4" id="nav"></div>
+    </section>
+  </main>
+
+  <aside class="status" id="status" aria-label="Franja de estado en vivo">
+    <div class="status-top">
+      <div class="conn" id="conn"><i></i><span id="connText">Conectando</span></div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+    <div class="status-scene">
+      <div class="eyebrow">Ahora suena</div>
+      <div class="now-scene" id="nowScene">Cargando escenas</div>
+      <div class="now-effect" id="nowEffect">Leyendo estado</div>
+      <div class="now-meta" id="nowMeta">XONE:K1 · PANEL EN VIVO</div>
+    </div>
+    <div class="bpm-card" id="bpmCard">
+      <div class="bpm-top"><span>Golpes por minuto</span><span class="bpm-source" id="bpmSource">SIN RITMO</span></div>
+      <div class="bpm-number"><span id="bpmBig">—</span><small>BPM</small></div>
+      <div class="beat-row" id="statusBeats"><i></i><i></i><i></i><i></i></div>
+      <div class="bpm-foot"><span id="bpmMult">Normal</span><span id="bpmInfo">—</span></div>
+    </div>
+    <div class="status-tiles">
+      <div class="tile"><span>Escena</span><b id="tileScene">—</b></div>
+      <div class="tile"><span>Efecto</span><b id="tileEffect">—</b></div>
+      <div class="tile"><span>Oído</span><b id="tileOido">—</b></div>
+      <div class="tile"><span>Estrobo</span><b id="tileStrobe">—</b></div>
+    </div>
+    <div class="listen"><span>OÍDO</span><div class="level"><span id="statusLevel"></span></div><b id="statusOido">—</b></div>
+    <div class="alert" id="alert" role="alert">Sin conexión</div>
+    <div class="status-foot">XONE:K1 · CONTROL LED EN VIVO</div>
+  </aside>
+</div>
+<script>
+/* ===== Utilidades ===== */
+"use strict";
+const $=(sel,root=document)=>root.querySelector(sel);
+const $$=(sel,root=document)=>Array.from(root.querySelectorAll(sel));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const num=(v,d=0)=>{const n=Number(v);return Number.isFinite(n)?n:d;};
+const bool=(v)=>v===true||v===1||v==="1";
+const txt=(v,d="—")=>v===null||v===undefined||v===""?d:String(v);
+const pad2=(n)=>String(n).padStart(2,"0");
+const fmt=(n,d=0)=>{const x=Number(n);return Number.isFinite(x)?x.toFixed(d).replace(/\.0+$/,""):"—";};
+const hex=(c)=>{if(!c)return null;let s=String(c).trim().replace(/^#/,"");if(/^[0-9a-f]{6}$/i.test(s))return "#"+s.toUpperCase();if(/^[0-9a-f]{3}$/i.test(s))return "#"+s.split("").map(x=>x+x).join("").toUpperCase();return null;};
+const rgb=(c)=>{const h=hex(c)||"#777777";return{r:parseInt(h.slice(1,3),16),g:parseInt(h.slice(3,5),16),b:parseInt(h.slice(5,7),16)};};
+const rgba=(c,a)=>{const x=rgb(c);return`rgba(${x.r},${x.g},${x.b},${a})`;};
+const lum=(c)=>{const x=rgb(c);const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);};return .2126*f(x.r)+.7152*f(x.g)+.0722*f(x.b);};
+const legible=(c)=>{if(lum(c)>=.2)return c;const x=rgb(c);const mix=v=>Math.round(v+(255-v)*.55);return`rgb(${mix(x.r)},${mix(x.g)},${mix(x.b)})`;};
+const sign=(n)=>{const x=num(n,0);return (x>0?"+":"")+fmt(x);};
+
+/* ===== Datos fijos ===== */
+const PARED=["Con el techo","Vúmetro","Pulso","Reflejo","Luz de fondo","Estrobo","Apagada","Vú amatista","Vú cobalto","Vú esmeralda","Vú rubí","Vú ámbar","Vú orquídea","Vú champán","Vú turquesa","Vú atardecer","Vú hielo","Vú fuego","Vú lavanda","Vú océano","Chispas"];
+const BANCOS=["Esenciales","Estrobos","Ambientes","Estilos","Pared y techo","Tiras y tramos","Juegos de tiras"];
+const TEMAS=["Al azar","Tema 1","Tema 2","Tema 3","Tema 4","Tema 5","Tema 6","Tema 7","Tema 8","Tema 9","Tema 10","Tema 11","Tema 12","Tema 13","Propios","Solo azul"];
+const FORMAS=["Juntas","Turnos","Iguales","Al revés","Ambiente"];
+const ATIEMPO=["Al momento","En el golpe","En el uno"];
+const RITMOS={"0.5":"Medio tiempo","1":"Normal","2":"Doble"};
+const ESTROBOS=["Sin estrobo","Cada compás","Cada 2 compases","Cada 4 compases","Cada 8 compases","Golpes 2 y 4","Siempre"];
+const VUS=["No","Cada 16 compases","Cada 8 compases","Cada 4 compases"];
+const OIDO_COLORES={"sin tarjeta":"#ff3b4e","silencio":"#8d949f","normal":"#3dff88","bajon":"#ffd34d","subida":"#00e5ff","drop":"#ff00a0"};
+const accent={cyan:"#00e5ff",magenta:"#ff00a0",lime:"#b6ff00",green:"#3dff88",amber:"#ffd34d",red:"#ff3b4e",violet:"#9d5cff"};
+
+/* ===== Estado de la aplicación ===== */
+let estado={},directo={},data=null;
+let escenas=[],bancos=BANCOS.slice(),escenasCargadas=false,escenasOk=false,escenasCargando=false,ultimoIntentoEscenas=0,ultimoVerEscenas=null;
+let efectos=[],mapaEfectos=new Map(),efectosPedidos=false;
+let enLinea=null;
+let bpmActual=null,msGolpeActual=null,ultimoGolpeEn=null,ultimoGolpeVisto=null,ultimoRecibido=0;
+const refs={encoders:{},pots:{},faders:{},keys:{},nav:{},scenes:[]};
+
+/* ===== Definiciones visuales del controlador ===== */
+const encoderDefs=[
+  {key:"fx",name:"Efecto",acc:accent.cyan},
+  {key:"tema",name:"Colores",acc:accent.magenta},
+  {key:"bpm",name:"Golpes por minuto",acc:accent.lime},
+  {key:"frase",name:"Compases por efecto",acc:accent.violet}
+];
+const potDefs=[
+  {key:"pared",name:"Pared",acc:accent.cyan},
+  {key:"duracion",name:"Segundos por efecto",acc:accent.cyan},
+  {key:"autos",name:"Escenas solas",acc:accent.cyan},
+  {key:"atiempo",name:"Escenas a tiempo",acc:accent.cyan},
+  {key:"sentido",name:"Sentido",acc:accent.cyan},
+  {key:"colores",name:"Colores",acc:accent.magenta},
+  {key:"forma",name:"Forma",acc:accent.cyan},
+  {key:"ritmo",name:"Ritmo",acc:accent.cyan},
+  {key:"banco",name:"Banco",acc:accent.violet},
+  {key:"estela",name:"Estela",acc:accent.amber},
+  {key:"oido",name:"Oído",acc:accent.green},
+  {key:"vumetro",name:"Vúmetro",acc:accent.magenta}
+];
+const faderDefs=[
+  {key:"brillo",name:"Brillo",acc:accent.amber,max:255,min:0},
+  {key:"velocidad",name:"Velocidad",acc:accent.cyan,max:250,min:20,center:true},
+  {key:"flash",name:"Flash",acc:accent.magenta,max:255,min:0},
+  {key:"estrobo",name:"Estrobo a ritmo",acc:accent.lime,max:6,min:0,text:true}
+];
+const keyDefs=[
+  {key:"apagon",label:"Apagón",acc:accent.red},
+  {key:"estrobo",label:"Estrobo",acc:accent.magenta},
+  {key:"fijo",label:"Efecto fijo",acc:accent.cyan},
+  {key:"encendido",label:"Encendido",acc:accent.lime},
+  {key:"juntas",label:"Juntas",acc:accent.cyan},
+  {key:"turnos",label:"Turnos",acc:accent.cyan},
+  {key:"iguales",label:"Iguales",acc:accent.cyan},
+  {key:"ambiente",label:"Ambiente",acc:accent.cyan},
+  {key:"medio",label:"Medio",acc:accent.violet},
+  {key:"normal",label:"Normal",acc:accent.violet},
+  {key:"doble",label:"Doble",acc:accent.violet},
+  {key:"vr",label:"Vel. al ritmo",acc:accent.magenta}
+];
+const navDefs=[
+  {key:"banco",name:"Banco",tipo:"dial",acc:accent.violet},
+  {key:"ajuste",name:"Ajuste",tipo:"dial",acc:accent.cyan},
+  {key:"layer",name:"LAYER",tipo:"key",acc:accent.lime},
+  {key:"exit",name:"EXIT",tipo:"key",acc:accent.magenta}
+];
+
+function dialSVG(){
+  return `<svg class="dial" viewBox="0 0 100 100" aria-hidden="true"><circle class="dial-track" cx="50" cy="50" r="40" pathLength="100"></circle><circle class="dial-value" cx="50" cy="50" r="40" pathLength="100"></circle></svg>`;
+}
+function setArc(ref,fraction,color){
+  const f=clamp(Number(fraction)||0,0,1);
+  const c=$(".dial-value",ref.el);
+  if(c)c.setAttribute("stroke-dasharray",(75*f).toFixed(2)+" 100");
+  if(color)ref.el.style.setProperty("--accent",color);
+}
+function setSwatches(box,pal){
+  if(!box)return;
+  const dots=$$("i",box);
+  for(let i=0;i<4;i++){if(dots[i])dots[i].style.background=pal[i]||"#333";}
+}
+function setActive(ref,on){
+  ref.el.classList.toggle("on",!!on);
+  if(ref.el.tagName==="BUTTON")ref.el.setAttribute("aria-pressed",on?"true":"false");
+}
+function buildEncoders(){
+  const host=$("#encoders");
+  encoderDefs.forEach(def=>{
+    const el=document.createElement("article");
+    el.className="control encoder";
+    el.style.setProperty("--accent",def.acc);
+    el.innerHTML=`<div class="ctl-name">${def.name}</div><div class="dial-wrap">${dialSVG()}<div class="dial-center"><span class="num" data-r="num">—</span><span class="tiny" data-r="tiny"></span></div></div><div class="ctl-value" data-r="value">—</div><div class="ctl-sub" data-r="sub">—</div>${def.key==="bpm"?'<div class="beat-dots" data-r="beats"><i></i><i></i><i></i><i></i></div>':""}`;
+    host.appendChild(el);
+    refs.encoders[def.key]={
+      el,
+      num:$('[data-r="num"]',el),
+      tiny:$('[data-r="tiny"]',el),
+      value:$('[data-r="value"]',el),
+      sub:$('[data-r="sub"]',el),
+      beats:$$('[data-r="beats"] i',el)
+    };
+  });
+}
+function buildPots(){
+  const host=$("#pots");
+  potDefs.forEach(def=>{
+    const el=document.createElement("article");
+    el.className="control pot";
+    el.style.setProperty("--accent",def.acc);
+    let extra="";
+    if(def.key==="colores"||def.key==="vumetro")extra=`<div class="swatches" data-r="swatches"><i></i><i></i><i></i><i></i></div>`;
+    if(def.key==="oido")extra=`<div class="level" data-r="levelbox"><span data-r="level"></span></div>`;
+    el.innerHTML=`<div class="ctl-name">${def.name}</div><div class="dial-wrap">${dialSVG()}<div class="dial-center"><span class="num" data-r="num">—</span><span class="tiny" data-r="tiny"></span></div></div><div class="ctl-value" data-r="value">—</div><div class="ctl-sub" data-r="sub">—</div>${extra}`;
+    host.appendChild(el);
+    refs.pots[def.key]={
+      el,
+      num:$('[data-r="num"]',el),
+      tiny:$('[data-r="tiny"]',el),
+      value:$('[data-r="value"]',el),
+      sub:$('[data-r="sub"]',el),
+      swatches:$('[data-r="swatches"]',el),
+      level:$('[data-r="level"]',el)
+    };
+  });
+}
+function buildFaders(){
+  const host=$("#faders");
+  faderDefs.forEach(def=>{
+    const el=document.createElement("article");
+    el.className="control fader";
+    el.style.setProperty("--accent",def.acc);
+    el.style.setProperty("--p","0");
+    el.innerHTML=`<div class="ctl-name">${def.name}</div><div class="fader-body"><div class="fader-scale"><span>${def.max}</span><span>${def.min}</span></div><div class="fader-track"><div class="fader-fill"></div>${def.center?'<div class="center-mark"></div>':""}<div class="fader-thumb"></div></div></div><div class="fader-value${def.text?' text':''}" data-r="value">—</div><div class="ctl-sub" data-r="sub">—</div>`;
+    host.appendChild(el);
+    refs.faders[def.key]={el,value:$('[data-r="value"]',el),sub:$('[data-r="sub"]',el)};
+  });
+}
+function buildKeys(){
+  const host=$("#keys");
+  keyDefs.forEach(def=>{
+    const el=document.createElement("div");
+    el.className="key";
+    el.setAttribute("aria-label",def.label);
+    el.style.setProperty("--accent",def.acc);
+    el.innerHTML=`<span class="led"></span><span>${def.label}</span>`;
+    host.appendChild(el);
+    refs.keys[def.key]={el};
+  });
+}
+function buildMatrix(){
+  const host=$("#matrix");
+  for(let i=0;i<16;i++){
+    const el=document.createElement("div");
+    el.className="scene";
+    el.innerHTML=`<span class="n">${pad2(i+1)}</span><span class="sname">Escena ${i+1}</span>`;
+    host.appendChild(el);
+    refs.scenes.push({el,n:$(".n",el),name:$(".sname",el)});
+  }
+}
+function buildNav(){
+  const host=$("#nav");
+  navDefs.forEach(def=>{
+    const el=document.createElement("article");
+    el.className="control nav";
+    el.style.setProperty("--accent",def.acc);
+    let body="";
+    if(def.tipo==="dial"){
+      body=`<div class="mini-dial">${dialSVG()}<div class="dial-center"><span class="num" data-r="num">—</span></div></div><div class="nav-value" data-r="value">—</div><div class="ctl-sub" data-r="sub">—</div>`;
+    }else{
+      body=`<div class="nav-main" data-r="value">—</div><div class="ctl-sub" data-r="sub">—</div>`;
+    }
+    el.innerHTML=`<div class="ctl-name">${def.name}</div>${body}`;
+    host.appendChild(el);
+    refs.nav[def.key]={el,num:$('[data-r="num"]',el),value:$('[data-r="value"]',el),sub:$('[data-r="sub"]',el)};
+  });
+}
+buildEncoders();buildPots();buildFaders();buildKeys();buildMatrix();buildNav();
+
+/* ===== Red y datos ===== */
+function setOnline(v){
+  if(enLinea===v)return;
+  enLinea=v;
+  $("#app").classList.toggle("offline",!v);
+  $("#conn").classList.toggle("offline",!v);
+  $("#connText").textContent=v?"Conectado":"Sin conexión";
+  $("#liveText").textContent=v?"EN VIVO":"SIN SEÑAL";
+}
+async function getJSON(url,timeout=2800){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),timeout);
+  try{
+    const res=await fetch(url,{cache:"no-store",headers:{"Accept":"application/json"},signal:ctrl.signal});
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    return await res.json();
+  }finally{clearTimeout(timer);}
+}
+let pidiendo=false;
+async function tick(){
+  if(pidiendo)return;
+  pidiendo=true;
+  try{
+    const d=await getJSON("api/estado");
+    ingestar(d);
+    setOnline(true);
+  }catch(e){
+    setOnline(false);
+  }finally{pidiendo=false;}
+}
+function ingestar(d){
+  data=d||{};
+  estado=(data.estado)||{};
+  directo=(data.directo)||{};
+  const ahora=performance.now();
+  sincronizarPulso(directo,ahora);
+  if(!efectosPedidos)cargarEfectos();
+  const v=num(directo.verEscenas,1);
+  if(ultimoVerEscenas===null){
+    ultimoVerEscenas=v;
+    if(!escenasOk&&!escenasCargando)cargarEscenas();
+  }else if(v!==ultimoVerEscenas){
+    ultimoVerEscenas=v;
+    cargarEscenas();
+  }
+  if(!escenasOk&&Date.now()-ultimoIntentoEscenas>5000)cargarEscenas();
+  render();
+}
+function sincronizarPulso(dr,ahora){
+  const rt=dr.ritmo||{};
+  const bpm=num(rt.bpm,0);
+  if(bpm>0&&rt.fuente!==null&&rt.fuente!==undefined&&rt.fuente!==""){
+    const nuevoMs=num(rt.msGolpe,60000/bpm)||60000/bpm;
+    const g=clamp(Math.round(num(rt.golpe,0)),0,3);
+    const cambio=g!==ultimoGolpeVisto;
+    const viejoMs=msGolpeActual;
+    bpmActual=bpm;
+    msGolpeActual=nuevoMs;
+    const falta=Number(rt.falta);
+    if(ultimoGolpeEn===null||cambio||(viejoMs&&Math.abs(nuevoMs-viejoMs)>20)){
+      ultimoGolpeEn=Number.isFinite(falta)?ahora+falta-msGolpeActual:ahora;
+    }
+    ultimoGolpeVisto=g;
+  }else{
+    bpmActual=null;msGolpeActual=null;ultimoGolpeEn=null;ultimoGolpeVisto=null;
+  }
+}
+async function cargarEscenas(){
+  if(escenasCargando)return;
+  escenasCargando=true;
+  ultimoIntentoEscenas=Date.now();
+  try{
+    const d=await getJSON("api/escenas",4000);
+    const arr=Array.isArray(d)?d:(d&&Array.isArray(d.escenas)?d.escenas:[]);
+    escenas=arr.map((s,i)=>s?{nombre:txt(s.nombre??s.name,"Escena "+(i+1)),color:hex(s.color)}:null);
+    if(d&&Array.isArray(d.bancos)&&d.bancos.length)bancos=d.bancos.map(String);
+    escenasCargadas=true;
+    escenasOk=true;
+    render();
+  }catch(e){
+    escenasOk=false;
+  }finally{escenasCargando=false;}
+}
+async function cargarEfectos(){
+  if(efectosPedidos)return;
+  efectosPedidos=true;
+  try{
+    const d=await getJSON("api/efectos",4000);
+    const arr=Array.isArray(d)?d:(d&&Array.isArray(d.efectos)?d.efectos:(d&&Array.isArray(d.lista)?d.lista:[]));
+    efectos=arr;
+    mapaEfectos=new Map();
+    arr.forEach((e,i)=>{
+      if(e===null||e===undefined)return;
+      const n=num(e.n,i);
+      const id=e.id??e.nombre??e.name;
+      if(id===null||id===undefined)return;
+      let nombre=String(id).replace(/^ef[\s._-]*/i,"").replace(/[_-]+/g," ").replace(/\s+/g," ").trim();
+      if(!nombre)nombre="Efecto "+n;
+      mapaEfectos.set(n,nombre);
+      mapaEfectos.set(i,nombre);
+    });
+    render();
+  }catch(e){/* se conserva el nombre genérico */}
+}
+function nombreEfecto(n){
+  return mapaEfectos.get(num(n,0))||"Efecto "+num(n,0);
+}
+function normalizarPal(p){
+  const a=Array.isArray(p)?p:[];
+  const base=["#00e5ff","#ff00a0","#b6ff00","#ffffff"];
+  return [0,1,2,3].map(i=>hex(a[i])||base[i]);
+}
+function escenaDe(i){
+  const s=escenas[i];
+  if(!s)return null;
+  return{nombre:txt(s.nombre,"Escena "+(i+1)),color:hex(s.color)};
+}
+function sinTilde(v){
+  return String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+}
+function fuenteLabel(f){
+  if(f===null||f===undefined||f==="")return"SIN RITMO";
+  const t=String(f).trim();
+  if(!t)return"SIN RITMO";
+  if(/manual|tap/i.test(t))return"TAP / MANUAL";
+  return t.toUpperCase();
+}
+function multLabel(m){
+  const k=String(m);
+  return RITMOS[k]||("×"+k);
+}
+function temaLabel(t){
+  return TEMAS[clamp(t,0,15)]||("Tema "+t);
+}
+function vuLabel(nt){
+  const n=num(nt,0);
+  if(n===16)return VUS[1];
+  if(n===8)return VUS[2];
+  if(n===4)return VUS[3];
+  return VUS[0];
+}
+function nivelDe(dr){
+  return clamp(num(dr.oido&&dr.oido.nivel,0),0,1);
+}
+function colorOido(dr){
+  const e=sinTilde(txt(dr.oido&&dr.oido.estado,"sin tarjeta"));
+  return OIDO_COLORES[e]||accent.green;
+}
+function especialActivo(nombre){
+  const arr=directo.especiales&&directo.especiales.activos;
+  if(!Array.isArray(arr))return false;
+  const n=sinTilde(nombre);
+  return arr.some(x=>{
+    if(x===null||x===undefined)return false;
+    const y=sinTilde(typeof x==="object"?(x.nombre??x.id??""):x);
+    return y===n||(y.length>3&&n.includes(y));
+  });
+}
+
+/* ===== Pintado de la interfaz ===== */
+function render(){
+  if(!data)return;
+  const s=estado||{},dr=directo||{},rt=dr.ritmo||{},oi=dr.oido||{};
+  const on=bool(s.on)||num(s.on,0)===1;
+  const m=num(s.m,0);
+  const fx=num(s.fx,0);
+  const b=clamp(num(s.b,0),0,255);
+  const vel=clamp(num(s.s,100),20,250);
+  const flash=clamp(num(s.py,0),0,255);
+  const t=clamp(num(s.t,0),0,15);
+  const zm=clamp(num(s.zm,0),0,4);
+  const mp=clamp(num(s.mp,0),0,PARED.length-1);
+  const se=num(s.se,0)?1:0;
+  const dur=Math.max(0,num(s.d,0));
+  const fr=Math.max(0,num(s.fr??s.f,0));
+  const vr=bool(s.vr)||num(s.vr,0)===1;
+  const banco=clamp(Math.round(num(dr.banco,0)),0,Math.max(0,bancos.length-1));
+  const letra=String.fromCharCode(65+banco);
+  const bankName=bancos[banco]||BANCOS[banco]||"—";
+  const pal=normalizarPal(s.pal||s.c);
+  const at=num(dr.atiempo,0);
+  const comp=Math.max(0,num(dr.piloto&&dr.piloto.compases,0));
+  const mult=Number(rt.mult)||1;
+  const golpe=clamp(Math.round(num(rt.golpe,0)),0,3);
+  const patron=clamp(Math.round(num(dr.estrobo&&dr.estrobo.patron,0)),0,6);
+  const oiActivo=bool(oi.activo)||num(oi.activo,0)===1;
+  const oiEstado=txt(oi.estado,"sin tarjeta");
+  const oiNivel=nivelDe(dr);
+  const oiColor=colorOido(dr);
+  const estela=Math.max(0,num(s.tr,0));
+  const vu=num(s.nt,0);
+  const escenaGlobal=(dr.escena===null||dr.escena===undefined)?null:num(dr.escena,-1);
+  const activa=(escenaGlobal!==null&&escenaGlobal>=0)?escenaDe(escenaGlobal):null;
+  const activeName=activa?activa.nombre:(escenaGlobal!==null&&escenaGlobal>=0?"Escena "+(escenaGlobal+1):(escenasCargadas?"Sin escena":"Cargando escenas"));
+  const eff=nombreEfecto(fx);
+
+  /* Encoders */
+  const e1=refs.encoders.fx;
+  e1.num.textContent=String(fx);e1.tiny.textContent="índice";
+  e1.value.textContent=eff;
+  e1.sub.textContent=efectos.length?efectos.length+" efectos":"catálogo";
+  setArc(e1,efectos.length?fx/Math.max(1,efectos.length-1):0,accent.cyan);
+
+  const e2=refs.encoders.tema;
+  e2.num.textContent=pad2(t);e2.tiny.textContent="tema";
+  e2.value.textContent=temaLabel(t);
+  e2.sub.textContent="colores de la fiesta";
+  setArc(e2,t/15,accent.magenta);
+
+  const e3=refs.encoders.bpm;
+  e3.num.textContent=bpmActual?fmt(bpmActual,1):"—";e3.tiny.textContent="bpm";
+  e3.value.textContent=bpmActual?fuenteLabel(rt.fuente):"Sin ritmo";
+  e3.sub.textContent=bpmActual?multLabel(rt.mult)+" · "+Math.round(msGolpeActual||0)+" ms":"sin fuente";
+  setArc(e3,bpmActual?clamp((bpmActual-60)/140,0,1):0,accent.lime);
+  e3.beats.forEach((el,i)=>el.classList.toggle("on",!!bpmActual&&i===golpe));
+
+  const e4=refs.encoders.frase;
+  e4.num.textContent=fr?String(fr):"0";e4.tiny.textContent="compases";
+  e4.value.textContent=fr?fr+(fr===1?" compás":" compases"):"Cada efecto";
+  e4.sub.textContent=fr?"por efecto":"lo suyo de cada efecto";
+  setArc(e4,fr/16,accent.violet);
+
+  /* Potenciómetros */
+  const p1=refs.pots.pared;
+  p1.num.textContent=pad2(mp+1);p1.tiny.textContent="pared";
+  p1.value.textContent=PARED[mp]||"—";
+  p1.sub.textContent="posición "+(mp+1)+" / "+PARED.length;
+  setArc(p1,mp/(PARED.length-1),accent.cyan);
+
+  const p2=refs.pots.duracion;
+  p2.num.textContent=dur?fmt(dur,1):"∞";p2.tiny.textContent="seg";
+  p2.value.textContent=dur?fmt(dur,1)+" s":"Cada efecto";
+  p2.sub.textContent=dur?"segundos fijos":"duración propia";
+  setArc(p2,clamp(dur/30,0,1),accent.cyan);
+
+  const p3=refs.pots.autos;
+  p3.num.textContent=comp?String(comp):"—";p3.tiny.textContent="comp.";
+  p3.value.textContent=comp?"Cada "+comp:(comp===0?"No":"—");
+  p3.sub.textContent=comp?"compases · escenas solas":"piloto apagado";
+  setArc(p3,clamp(comp/16,0,1),accent.cyan);
+
+  const p4=refs.pots.atiempo;
+  p4.num.textContent=at>=0&&at<=2?String(at):"?";p4.tiny.textContent="modo";
+  p4.value.textContent=ATIEMPO[at]||"Automático";
+  p4.sub.textContent=at>=0&&at<=2?"entrada de escena":"valor "+at;
+  setArc(p4,at>=0&&at<=2?at/2:0,accent.cyan);
+
+  const p5=refs.pots.sentido;
+  p5.num.textContent=se?"→":"←";p5.tiny.textContent="sentido";
+  p5.value.textContent=se?"Hacia la pared":"Desde la pared";
+  p5.sub.textContent="dirección de los efectos";
+  setArc(p5,se?1:0,accent.cyan);
+
+  const p6=refs.pots.colores;
+  p6.num.textContent=pad2(t);p6.tiny.textContent="tema";
+  p6.value.textContent=temaLabel(t);
+  p6.sub.textContent=pal.length+" colores actuales";
+  setArc(p6,t/15,accent.magenta);
+  setSwatches(p6.swatches,pal);
+
+  const p7=refs.pots.forma;
+  p7.num.textContent=String(zm+1);p7.tiny.textContent="forma";
+  p7.value.textContent=FORMAS[zm]||"—";
+  p7.sub.textContent="modo "+(zm+1)+" de 5";
+  setArc(p7,zm/4,accent.cyan);
+
+  const p8=refs.pots.ritmo;
+  p8.num.textContent=String(mult);p8.tiny.textContent="ritmo";
+  p8.value.textContent=multLabel(mult);
+  p8.sub.textContent="velocidad al ritmo";
+  setArc(p8,mult===.5?0:mult===2?1:.5,accent.cyan);
+
+  const p9=refs.pots.banco;
+  p9.num.textContent=letra;p9.tiny.textContent="banco";
+  p9.value.textContent=bankName;
+  p9.sub.textContent="banco "+letra+" de "+String.fromCharCode(64+bancos.length);
+  setArc(p9,banco/Math.max(1,bancos.length-1),accent.violet);
+
+  const p10=refs.pots.estela;
+  p10.num.textContent=estela?String(estela):"0";p10.tiny.textContent="estela";
+  p10.value.textContent=estela?String(estela):"Cada efecto";
+  p10.sub.textContent=estela?"nivel de estela":"la de cada efecto";
+  setArc(p10,clamp(estela/255,0,1),accent.amber);
+
+  const p11=refs.pots.oido;
+  p11.num.textContent=oiActivo?"SÍ":"NO";p11.tiny.textContent="oído";
+  p11.value.textContent=oiActivo?"Encendido":"Apagado";
+  p11.sub.textContent=oiEstado;
+  setArc(p11,oiActivo?oiNivel:0,oiColor);
+  if(p11.level){p11.level.style.width=((oiActivo?oiNivel:0)*100).toFixed(0)+"%";p11.level.style.background=oiColor;}
+
+  const p12=refs.pots.vumetro;
+  p12.num.textContent=vu?"VU":"—";p12.tiny.textContent="cambio";
+  p12.value.textContent=vuLabel(vu);
+  p12.sub.textContent=vu?"cambia de color":"color fijo";
+  setArc(p12,vu===16?1/3:vu===8?2/3:vu===4?1:0,accent.magenta);
+  setSwatches(p12.swatches,pal);
+
+  /* Faders */
+  const velocidadPct=vel<=100?(vel-20)/80*.5:.5+(vel-100)/150*.5;
+  const fb=refs.faders.brillo;
+  fb.el.style.setProperty("--p",String(b/255));
+  fb.value.textContent=String(b);
+  fb.sub.textContent=Math.round(b/255*100)+" % del máximo";
+  const fv=refs.faders.velocidad;
+  fv.el.style.setProperty("--p",String(velocidadPct));
+  fv.value.textContent=vel+"%";
+  fv.sub.textContent=vel===100?"Normal · centro":vel>100?(vel-100)+" sobre normal":(100-vel)+" bajo normal";
+  const ff=refs.faders.flash;
+  ff.el.style.setProperty("--p",String(flash/255));
+  ff.value.textContent=String(flash);
+  ff.sub.textContent="intensidad del flash";
+  const fe=refs.faders.estrobo;
+  fe.el.style.setProperty("--p",String(patron/6));
+  fe.value.textContent=ESTROBOS[patron];
+  fe.sub.textContent="patrón "+patron+" de 6";
+
+  /* Botones */
+  setActive(refs.keys.apagon,especialActivo("apagón")||especialActivo("apagon"));
+  setActive(refs.keys.estrobo,especialActivo("estrobo"));
+  setActive(refs.keys.fijo,m===2);
+  setActive(refs.keys.encendido,on);
+  setActive(refs.keys.juntas,zm===0);
+  setActive(refs.keys.turnos,zm===1);
+  setActive(refs.keys.iguales,zm===2);
+  setActive(refs.keys.ambiente,zm===4);
+  setActive(refs.keys.medio,mult===.5);
+  setActive(refs.keys.normal,mult===1);
+  setActive(refs.keys.doble,mult===2);
+  setActive(refs.keys.vr,vr);
+
+  /* Matriz */
+  for(let i=0;i<16;i++){
+    const gi=banco*16+i;
+    const sc=escenaDe(gi);
+    const col=(sc&&sc.color)||pal[i%4];
+    const r=refs.scenes[i];
+    r.name.textContent=sc?sc.nombre:(escenasCargadas?"Vacía":"Escena "+(i+1));
+    r.el.style.background=rgba(col,.075);
+    r.el.style.borderColor=rgba(col,.34);
+    r.el.style.color=sc?legible(col):"#59616d";
+    r.el.classList.toggle("active",escenaGlobal===gi);
+  }
+  $("#matrixBank").textContent="BANCO "+letra;
+  $("#matrixName").textContent=bankName;
+  $("#matrixNow").textContent=activeName;
+
+  /* Navegación */
+  refs.nav.banco.num.textContent=letra;
+  refs.nav.banco.value.textContent=bankName;
+  refs.nav.banco.sub.textContent="encoder izquierdo";
+  setArc(refs.nav.banco,banco/Math.max(1,bancos.length-1),accent.violet);
+  refs.nav.ajuste.num.textContent=sign(num(rt.ajuste,0));
+  refs.nav.ajuste.value.textContent="Pulsar: azar";
+  refs.nav.ajuste.sub.textContent=(dr.automatico&&dr.automatico.activo)?"Todo al azar activo":"Todo al azar";
+  setActive(refs.nav.ajuste,!!(dr.automatico&&dr.automatico.activo));
+  refs.nav.layer.value.textContent="Guardar";
+  refs.nav.layer.sub.textContent="mantén + escena";
+  setActive(refs.nav.layer,!!(dr.mando&&dr.mando.shift));
+  refs.nav.exit.value.textContent="Efectos";
+  refs.nav.exit.sub.textContent=(dr.mando&&dr.mando.paginaFx)?"Especiales: sí":"Especiales: no";
+  setActive(refs.nav.exit,!!(dr.mando&&dr.mando.paginaFx));
+
+  /* Franja de estado */
+  $("#nowScene").textContent=activeName;
+  $("#nowScene").style.color=activa?"#3dff88":"#929aa5";
+  $("#nowEffect").textContent=eff;
+  $("#nowMeta").textContent="BANCO "+letra+" · "+bankName;
+  $("#bpmBig").textContent=bpmActual?fmt(bpmActual,1):"—";
+  $("#bpmSource").textContent=bpmActual?fuenteLabel(rt.fuente):"SIN RITMO";
+  $("#bpmMult").textContent=bpmActual?multLabel(rt.mult):"—";
+  $("#bpmInfo").textContent=bpmActual?Math.round(msGolpeActual||0)+" ms/golpe":"Sin golpe";
+  $$("#statusBeats i").forEach((el,i)=>el.classList.toggle("on",!!bpmActual&&i===golpe));
+  $("#tileScene").textContent=activeName;
+  $("#tileEffect").textContent=eff;
+  $("#tileOido").textContent=(oiActivo?"Sí":"No")+" · "+oiEstado;
+  $("#tileStrobe").textContent=ESTROBOS[patron];
+  const sl=$("#statusLevel");
+  sl.style.width=((oiActivo?oiNivel:0)*100).toFixed(0)+"%";
+  sl.style.background=oiColor;
+  $("#statusOido").textContent=(oiActivo?"Sí":"No")+" · "+oiEstado;
+}
+
+/* ===== Pulso del BPM ===== */
+const bpmCardEl=$("#bpmCard");
+function pulso(t){
+  let env=0;
+  if(bpmActual&&msGolpeActual&&ultimoGolpeEn!==null){
+    const ms=Math.max(80,msGolpeActual);
+    const fase=((t-ultimoGolpeEn)%ms+ms)%ms;
+    env=Math.exp(-fase/(ms*.23));
+    if(env<.002)env=0;
+  }
+  bpmCardEl.style.setProperty("--pulse",env.toFixed(3));
+  requestAnimationFrame(pulso);
+}
+function reloj(){
+  const d=new Date();
+  $("#clock").textContent=pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds());
+}
+function iniciar(){
+  tick();
+  setInterval(tick,250);
+  cargarEscenas();
+  cargarEfectos();
+  reloj();
+  setInterval(reloj,1000);
+  requestAnimationFrame(pulso);
+}
+iniciar();
+</script>
+</body>
+</html>

@@ -143,6 +143,12 @@ El puente lee el Link dentro del Mac y manda a la Raspberry el tempo y el uno
 (`/api/ritmo`). Se arranca con `python3 puente/puente_traktor.py` (busca la Raspberry por su nombre, kali-raspberrypi.local, así vale en cualquier router).
 Lo ideal es dar el permiso a Traktor y no usar el puente.
 
+### Panel en tiempo real (web/xone.html, lo hizo un agente de DeepSeek)
+Se abre en http://kali-raspberrypi.local:8080/xone (tablet al lado de la Xone): dibuja la K1 con el
+valor actual de cada control, la escena, el efecto y los golpes por minuto. Solo lee /api/estado,
+/api/escenas y /api/efectos. Detalles por pulir: «Estela» y «Vúmetro» no vienen en el estado
+(habría que añadirlos a resumen() de Mando) y «Escenas a tiempo» muestra mal algún valor.
+
 ### Ideas pendientes (en orden: lo que más se nota en la fiesta)
 1. **Probar y afinar el oído** (`oido.py`) con la Traktor Audio 6 y hardcore a ~175 golpes por minuto:
    - En la Raspberry, `arecord -l` tiene que listar la Audio 6 (si no, mirar el driver snd-usb-caiaq
