@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Escenas de fábrica: 6 bancos de 16 (el orden es el de la matriz 4x4 de la Xone:K1, por filas).
+"""Escenas de fábrica: 7 bancos de 16 (el orden es el de la matriz 4x4 de la Xone:K1, por filas).
 
 Banco A lo diseñó un agente de DeepSeek y los bancos B, C y D otros tres; todo repasado a mano.
 El banco E (pared y techo) es para tiras en L: un tramo en la pared, detrás de la cabina, y el
@@ -13,10 +13,11 @@ Campos: nombre, desc, color (del botón), efectos (ids de efectos.h), modo (0 al
 estrobo (ráfagas al ritmo: ver ESTROBOS en directo.py), pared (qué hace la pared: 0 va con el
 techo, 1 vúmetro, 2 pulso, 3 reflejo, 4 luz de fondo, 5 estrobo, 6 apagada; ver PARED en
 directo.py) y sentido (0: los efectos salen de la pared, o del inicio de las tiras; 1: van hacia
-la pared, o salen del final). Si no llevan pared ni sentido, 0 y 0: como antes, la tira entera.
+la pared, o salen del final). Opcional: tiras (grupo 0-2 de cada tira, en el orden del
+cable; con zonas 1-4, cada grupo hace su juego). Si no llevan pared ni sentido, 0 y 0: como antes, la tira entera.
 """
 
-BANCOS = ['Esenciales', 'Estrobos', 'Ambientes', 'Estilos', 'Pared y techo', 'Tiras y tramos']
+BANCOS = ['Esenciales', 'Estrobos', 'Ambientes', 'Estilos', 'Pared y techo', 'Tiras y tramos', 'Juegos de tiras']
 
 ESCENAS_FABRICA = [
     # ---------------- banco A · Esenciales: lo de siempre, ordenado por energía ----------------
@@ -394,4 +395,73 @@ ESCENAS_FABRICA = [
      'efectos': ['efGolpes', 'efBarridoRitmo', 'efPersecucion'], 'modo': 0, 'tema': 10,
      'zonas': 0, 'vel': 150, 'pulso': 150, 'frase': 1, 'velRitmo': 1, 'dur': 0, 'estrobo': 6,
      'pared': 5, 'sentido': 0},
+    # ---------------- banco G · Juegos de tiras: las tiras en grupos (alternas, de dos en dos, fuera y dentro) ----------------
+    # fila 1: tranquila
+    {'nombre': 'Espejo suave', 'desc': 'Tiras alternas: lo que sube en unas baja en las otras', 'color': '#7dd3fc',
+     'efectos': ['efOlas', 'efAurora'], 'modo': 1, 'tema': 3,
+     'zonas': 3, 'vel': 70, 'pulso': 0, 'frase': 8, 'velRitmo': 0, 'dur': 12, 'estrobo': 0,
+     'pared': 4, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
+    {'nombre': 'Respiran a turnos', 'desc': 'Unas tiras se encienden mientras las salteadas respiran', 'color': '#c4b5fd',
+     'efectos': ['efRespiracion', 'efPulsos'], 'modo': 1, 'tema': 13,
+     'zonas': 1, 'vel': 70, 'pulso': 0, 'frase': 8, 'velRitmo': 0, 'dur': 12, 'estrobo': 0,
+     'pared': 4, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
+    {'nombre': 'Dentro y fuera', 'desc': 'Las dos del medio hacen el juego y las de fuera reflejan su color', 'color': '#fcd34d',
+     'efectos': ['efPlasma', 'efTitilar'], 'modo': 1, 'tema': 7,
+     'zonas': 4, 'vel': 70, 'pulso': 0, 'frase': 8, 'velRitmo': 0, 'dur': 12, 'estrobo': 0,
+     'pared': 3, 'sentido': 0, 'tiras': [0, 1, 1, 0]},
+    {'nombre': 'Parejas', 'desc': 'De dos en dos: la pareja de un lado copia a la otra', 'color': '#86efac',
+     'efectos': ['efBarrido', 'efPendulos'], 'modo': 1, 'tema': 6,
+     'zonas': 2, 'vel': 70, 'pulso': 0, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 0,
+     'pared': 4, 'sentido': 0, 'tiras': [0, 0, 1, 1]},
+    # fila 2: con groove
+    {'nombre': 'Salteadas', 'desc': 'Todas encendidas y al golpe se apagan dos salteadas, luego las otras', 'color': '#f472b6',
+     'efectos': ['efAlternas', 'efGolpes'], 'modo': 1, 'tema': 11,
+     'zonas': 2, 'vel': 100, 'pulso': 60, 'frase': 8, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 2, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
+    {'nombre': 'Contratiempo', 'desc': 'Tiras alternas al revés: rebotes que se cruzan', 'color': '#22d3ee',
+     'efectos': ['efRebotes', 'efContrarios'], 'modo': 1, 'tema': 5,
+     'zonas': 3, 'vel': 100, 'pulso': 40, 'frase': 8, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 1, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
+    {'nombre': 'Pareja a pareja', 'desc': 'Una pareja de tiras a cada golpe, la otra descansa', 'color': '#fb923c',
+     'efectos': ['efPersecucion', 'efBarridoRitmo'], 'modo': 1, 'tema': 4,
+     'zonas': 1, 'vel': 100, 'pulso': 60, 'frase': 8, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 2, 'sentido': 0, 'tiras': [0, 0, 1, 1]},
+    {'nombre': 'Tres juegos', 'desc': 'Tres grupos de tiras, cada efecto en uno, y van rotando', 'color': '#a3e635',
+     'efectos': ['efOndasRitmo', 'efCuatroTiempos', 'efLaser'], 'modo': 1, 'tema': 12,
+     'zonas': 1, 'vel': 100, 'pulso': 50, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 1, 'sentido': 0, 'tiras': [0, 1, 2, 0]},
+    # fila 3: a tope
+    {'nombre': 'Ajedrez', 'desc': 'Golpes en tiras salteadas con estrobo en el 2 y el 4', 'color': '#ffffff',
+     'efectos': ['efGolpes', 'efAlternas'], 'modo': 1, 'tema': 8,
+     'zonas': 3, 'vel': 120, 'pulso': 120, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 5,
+     'pared': 5, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
+    {'nombre': 'Fuego cruzado', 'desc': 'Láser en unas tiras y en las salteadas al revés', 'color': '#ef4444',
+     'efectos': ['efLaser', 'efDisparos'], 'modo': 0, 'tema': 4,
+     'zonas': 3, 'vel': 130, 'pulso': 90, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 1,
+     'pared': 2, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
+    {'nombre': 'Fuera adentro', 'desc': 'Las de fuera y las del medio se pasan la luz a cada golpe', 'color': '#e879f9',
+     'efectos': ['efSubida', 'efPersecucion'], 'modo': 1, 'tema': 11,
+     'zonas': 1, 'vel': 120, 'pulso': 100, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 2,
+     'pared': 5, 'sentido': 0, 'tiras': [0, 1, 1, 0]},
+    {'nombre': 'Doble barrido', 'desc': 'Barridos que van por parejas en sentidos contrarios', 'color': '#38bdf8',
+     'efectos': ['efBarridoRitmo', 'efDiagonal'], 'modo': 1, 'tema': 1,
+     'zonas': 3, 'vel': 130, 'pulso': 80, 'frase': 4, 'velRitmo': 1, 'dur': 0, 'estrobo': 1,
+     'pared': 1, 'sentido': 0, 'tiras': [0, 0, 1, 1]},
+    # fila 4: especiales
+    {'nombre': 'Ecualizador par', 'desc': 'Ecualizador en unas tiras y su reflejo en las salteadas', 'color': '#4ade80',
+     'efectos': ['efEcualizador', 'efVumetro'], 'modo': 1, 'tema': 12,
+     'zonas': 4, 'vel': 110, 'pulso': 60, 'frase': 8, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 1, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
+    {'nombre': 'Lluvia alterna', 'desc': 'Lluvia en unas tiras y en las otras al revés', 'color': '#60a5fa',
+     'efectos': ['efMatrix', 'efTormenta'], 'modo': 1, 'tema': 6,
+     'zonas': 3, 'vel': 90, 'pulso': 0, 'frase': 8, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 4, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
+    {'nombre': 'Chispas a turnos', 'desc': 'Purpurina y estrellas saltando de un grupo a otro', 'color': '#fde68a',
+     'efectos': ['efPurpurina', 'efEstrellas', 'efTitilar'], 'modo': 1, 'tema': 10,
+     'zonas': 1, 'vel': 90, 'pulso': 20, 'frase': 8, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
+     'pared': 20, 'sentido': 0, 'tiras': [0, 1, 2, 0]},
+    {'nombre': 'Apoteosis', 'desc': 'Todo a la vez en tiras salteadas y estrobo siempre', 'color': '#ff0055',
+     'efectos': ['efGolpes', 'efLaser', 'efAlternas'], 'modo': 0, 'tema': 5,
+     'zonas': 3, 'vel': 150, 'pulso': 150, 'frase': 2, 'velRitmo': 1, 'dur': 0, 'estrobo': 6,
+     'pared': 5, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
 ]

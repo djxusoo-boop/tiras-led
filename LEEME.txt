@@ -287,4 +287,8 @@ NOVEDADES (5 de diciembre de 2026)
     app, en la hoja de cada efecto, «Más lento o rápido».
   - Curva de luz con más contraste y estelas más largas en barridos, meteoros, bolas,
     persecución, lluvia, fuegos artificiales y ecualizador.
-
+  - Banco G «Juegos de tiras»: las tiras en grupos (salteadas, de dos en dos, las de
+    fuera y las del medio, tres grupos). Cada grupo hace su juego: a turnos, copiándose,
+    al revés o reflejando el color. Las escenas pueden llevar «tiras» (grupo de cada tira).
+  - La pared, si la eliges tú a mano (app o potenciómetro de encima de Apagón), se queda
+    aunque cambie la escena. Para que vuelvan a mandar las escenas, elige «Con el techo».

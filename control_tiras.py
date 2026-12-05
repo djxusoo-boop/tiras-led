@@ -498,6 +498,12 @@ class Web(BaseHTTPRequestHandler):
         cmd = str(datos.get('c', '')).strip()
         if not ORDEN_VALIDA.match(cmd):
             return self._json({'ok': False, 'error': 'Orden no válida'}, 400)
+        if cmd.startswith('W '):                    # pared a mano: se queda aunque cambie la escena
+            try:
+                mp = int(cmd.split()[2])
+                DIRECTO.escenas.pared_fija = mp or None
+            except (IndexError, ValueError):
+                pass
         if cmd.startswith('V '):                    # velocidad a mano: una subida ya no la toca
             DIRECTO.especiales.tomar_velocidad()
         if cmd.startswith('F '):                    # apagón / estrobo mientras se mantiene: lo lleva directo.py

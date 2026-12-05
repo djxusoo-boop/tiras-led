@@ -967,6 +967,8 @@ A_TIEMPO_TXT = {0: 'al momento', 1: 'en el siguiente golpe', 4: 'en el siguiente
 
 class Escenas:
     def __init__(self, ard, cola, guardado, nombres):
+        self.pared_fija = None                      # pared elegida a mano: las escenas no la cambian
+        self.zonas_base = None                      # grupos de tiras de antes de una escena con 'tiras'
         self.ard, self.cola, self.g = ard, cola, guardado
         self.nombres = nombres                      # ids de los efectos, en el orden del Arduino
         # Solo se guardan los botones que has cambiado: los demás siguen a las de fábrica (y les llegan
@@ -1040,6 +1042,9 @@ class Escenas:
             'pared': entero(e.get('pared'), 0, len(PARED) - 1, 0),
             'sentido': 1 if e.get('sentido') else 0,
         }
+        t = e.get('tiras')                          # grupo (zona 0-2) de cada tira: juegos entre tiras
+        if isinstance(t, list) and t and all(isinstance(z, int) and 0 <= z <= 2 for z in t):
+            out['tiras'] = (t + [0] * 8)[:8]
         if out['tema'] == 14:
             cols = e.get('colores')
             if (isinstance(cols, list) and len(cols) == 4
@@ -1069,7 +1074,7 @@ class Escenas:
         if a['modo'] == 2 and a['efectos'][0] != b['efectos'][0]:     # fijo: el efecto que se queda
             return False
         return all(a.get(k) == b.get(k) for k in ('modo', 'tema', 'colores', 'zonas', 'vel', 'pulso', 'frase',
-                                                  'velRitmo', 'dur', 'estrobo', 'pared', 'sentido'))
+                                                  'velRitmo', 'dur', 'estrobo', 'pared', 'sentido', 'tiras'))
 
     def ordenes(self, e):
         idx = [self.nombres.index(x) for x in e['efectos']]
@@ -1083,8 +1088,19 @@ class Escenas:
         primero = idx[0] if e['modo'] in (1, 2) else 255
         # lo de la pared va siempre (las escenas que no dicen nada: la tira entera y hacia fuera);
         # el programa anterior del Arduino no lo mira
+        # tiras en grupos (juegos entre tiras); al salir de ellas, los grupos de antes
+        z = (self.ard.estado or {}).get('z')
+        if e.get('tiras'):
+            if self.zonas_base is None and isinstance(z, list):
+                self.zonas_base = z
+            lista.append(f"Z {e['zonas']} " + ' '.join(map(str, e['tiras'])))
+        elif self.zonas_base is not None:
+            lista.append(f"Z {e['zonas']} " + ' '.join(map(str, self.zonas_base)))
+            self.zonas_base = None
+        # la pared: la de la escena, salvo que la hayas elegido tu a mano (pared_fija)
+        pared = e.get('pared', 0) if self.pared_fija is None else self.pared_fija
         lista.append(f"Q {act.hex().upper()} {e['tema']} {e['zonas']} {e['modo']} {primero} "
-                     f"{e.get('pared', 0)} {e.get('sentido', 0)}")
+                     f"{pared} {e.get('sentido', 0)}")
         return lista
 
     def poner(self, n, a_mano=True, cuando=None):
@@ -1990,6 +2006,7 @@ class Mando:
             return
         self._poner('mp', m)
         self._pedir_w()
+        self.escenas.pared_fija = m or None          # elegida a mano: se queda; «con el techo»: mandan las escenas
         falta = ' (antes, en la web, en Tiras, di cuántos LED van en la pared)' if m and not self._val('pa') else ''
         self.aviso = (f'Pared: {PARED[m].lower()}{falta}', time.time())
 
