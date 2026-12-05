@@ -143,9 +143,28 @@ El puente lee el Link dentro del Mac y manda a la Raspberry el tempo y el uno
 (`/api/ritmo`). Se arranca con `python3 puente/puente_traktor.py` (busca la Raspberry por su nombre, kali-raspberrypi.local, así vale en cualquier router).
 Lo ideal es dar el permiso a Traktor y no usar el puente.
 
-### Ideas pendientes
-- Probar y afinar el oído con la Audio 6 y música hardcore (~175 golpes por minuto).
-- Que el oído también dispare flash/estrobo en cada pegada en el drop.
-- Botón de la web para el oído y verlo (nivel, estado) en la pantalla Directo.
-- Arduino Mega: más efectos, estela guardada, soltar apagón/estrobo si se cae la Raspberry.
+### Ideas pendientes (en orden: lo que más se nota en la fiesta)
+1. **Probar y afinar el oído** (`oido.py`) con la Traktor Audio 6 y hardcore a ~175 golpes por minuto:
+   - En la Raspberry, `arecord -l` tiene que listar la Audio 6 (si no, mirar el driver snd-usb-caiaq
+     o `OIDO_DISPOSITIVO`). Estado en `/api/estado` -> `directo.oido`.
+   - Ajustar umbrales de `_analizar`: pegada (2.2, 0.15, 0.22 s), bajón (1,5 s sin bombo y graves
+     < 0.35 de la media larga), subidón (energía x1.6), drop (graves > 0.7).
+   - En el drop: flash/estrobo en cada pegada (por ejemplo `F 2` breve o subir `Y` pulso).
+   - En la web (pantalla Directo): nivel, estado (bajón/subidón/drop) y botón para encenderlo.
+2. **Puente de Traktor que arranque solo** al encender el Mac (LaunchAgent en
+   ~/Library/LaunchAgents con `python3 puente/puente_traktor.py`). O mejor: dar a Traktor el
+   permiso «Red local» de macOS y no usar el puente.
+3. **Afinar el sincronismo** con música real: el puente compensa la wifi (mide la mitad de la
+   ida y vuelta); el resto con el encoder derecho de abajo de la Xone (`ajuste`) o `ADELANTO`
+   en el .ino y `LATENCIA` en directo.py.
+4. **Revisar con agentes (DeepSeek por opencode, sin `--auto`)** los bancos F y G, el mapa de la
+   Xone y los vúmetros, y quedarse con lo bueno.
+5. **Repasar las velocidades** de cada efecto a 175 golpes por minuto (`velocidades.py`, % de la
+   general; se cambian también en la app, hoja de cada efecto).
 
+**Con un Arduino Mega 2560** (en el Uno no cabe nada más):
+- Vúmetros con el volumen real (orden nueva que mande el nivel del oído a `vu[]`).
+- Efectos nuevos y degradados de más de 4 colores (más bits por LED).
+- Guardar la estela en EEPROM.
+- Seguridad: si no llega nada de la Raspberry en unos segundos, soltar apagón/estrobo (`extra = 0`)
+  y reiniciar con watchdog si el Arduino se cuelga.
