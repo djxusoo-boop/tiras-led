@@ -332,7 +332,7 @@ enum { P_SIGUE, P_VUMETRO, P_PULSO, P_REFLEJO, P_FONDO, P_ESTROBO, P_APAGADA, P_
 // Vumetros con colores propios (no los del techo): 3 colores de la barra (abajo, medio, arriba),
 // el de la bola del pico (que se queda arriba y cae despacio) y el estilo:
 // 0 normal, 1 degradado (mas luz cuanto mas alto), 2 espejo (desde el centro), 3 chispas, 4 a puntos
-// La bola es blanca en todos: se queda arriba unos 2,5 s y luego baja despacio
+// La bola es blanca en todos: flota medio segundo y cae hasta la barra, que la vuelve a subir
 #define VU_N 13
 const uint8_t VU_COL[VU_N][13] PROGMEM = {
   {0x6D,0x28,0xD9, 0x9D,0x4E,0xF5, 0xC4,0xB5,0xFD, 0xFF,0xFF,0xFF, 1},   // amatista: morado, bola blanca
@@ -362,9 +362,9 @@ uint8_t esperaPico[MAX_TIRAS];   // imagenes que la bola se queda arriba antes d
 void vuColor(uint8_t q, uint8_t *d, uint8_t niv, uint8_t est) {
   uint8_t n = nPared;
   uint16_t ni = (uint16_t)niv << 4;
-  if (ni >= pico[q]) { pico[q] = ni; esperaPico[q] = 80; }
+  if (ni >= pico[q]) { pico[q] = ni; esperaPico[q] = 15; }
   else if (esperaPico[q]) esperaPico[q]--;
-  else pico[q] = pico[q] > 2 ? pico[q] - 2 : 0;
+  else pico[q] = pico[q] > 7 ? pico[q] - 7 : 0;
   uint8_t pk = pico[q] >> 4;
   memset(d, 0, n);
   if (est == 2) {                                   // espejo: desde el centro hacia los dos lados

@@ -588,6 +588,7 @@ LETRAS = 'ABCDEFGH'                     # letra de cada banco
 
 # Tiras en L (suben por la pared y siguen por el techo): lo que hace la pared mientras el efecto va
 # en el techo (órdenes W y Q del Arduino, desde el programa 4). 0 = nada aparte: el efecto usa la tira entera.
+VU0, NVU = 7, 13                        # en PARED: los vúmetros de color van del 7 al 19
 PARED = ['Con el techo', 'Vúmetro', 'Pulso', 'Reflejo', 'Luz de fondo', 'Estrobo', 'Apagada',
          'Vú amatista', 'Vú cobalto', 'Vú esmeralda', 'Vú rubí', 'Vú ámbar', 'Vú orquídea', 'Vú champán', 'Vú turquesa', 'Vú atardecer', 'Vú hielo', 'Vú fuego', 'Vú lavanda', 'Vú océano', 'Chispas']
 
@@ -1596,6 +1597,7 @@ ACCIONES = [
     ('ritmox', 'Ritmo: medio tiempo, normal, doble', 'valor', 'Ritmo'),
     ('estela', 'Estela: lo que se estiran los efectos al pasar (izquierda: la de cada efecto)', 'valor', 'Efectos'),
     ('oido', 'Oído: la música cambia las escenas (izquierda: no; derecha: sí)', 'valor', 'Escenas'),
+    ('vucambio', 'Vúmetro que cambia de color (izquierda: no; luego cada 16, 8 o 4 compases)', 'valor', 'Pared y techo'),
     ('bancoabs', 'Banco de escenas (de la A a la última)', 'valor', 'Escenas'),
     ('tap', 'TAP (toca a cada golpe)', 'boton', 'Ritmo'),
     ('uno', 'El uno (primer golpe del compás)', 'boton', 'Ritmo'),
@@ -1658,7 +1660,8 @@ def mapa_k1():
     cc(10, 'zonasmodo')
     cc(11, 'ritmox')
     cc(13, 'estela')
-    cc(14, 'oido')                                       # fila 3: el oído (la música manda)                                     # fila 3: lo que se estiran los efectos
+    cc(14, 'oido')
+    cc(15, 'vucambio')                                   # fila 3, a la derecha: vúmetro que cambia de color                                       # fila 3: el oído (la música manda)                                     # fila 3: lo que se estiran los efectos
     cc(12, 'bancoabs')                                   # fila 3, a la izquierda: el banco de escenas
     nota(14, 'auto')                                     # pulsar el encoder de abajo a la derecha
     cc(20, 'banco', rel=True)                            # encoders de abajo
@@ -1701,6 +1704,8 @@ def nombre_control(c, num):
 class Mando:
     def __init__(self, ard, cola, ritmo, escenas, guardado):
         self.ard, self.cola, self.ritmo, self.escenas, self.g = ard, cola, ritmo, escenas, guardado
+        self.vucambio = 0                           # compases entre colores del vúmetro (0: fijo)
+        threading.Thread(target=self._bucle_vu, daemon=True, name='vu').start()
         self.salida = None                         # el MIDI (para encender los botones)
         self.lock = threading.RLock()
         mapa = guardado.leer('mapa')
@@ -1989,6 +1994,12 @@ class Mando:
             if on != self.oido.activo:
                 self.oido.poner(on)
                 self.aviso = ('Oído ' + ('encendido: la música cambia las escenas' if on else 'apagado'), time.time())
+        elif acc == 'vucambio':                            # 0 no; 16, 8 o 4 compases
+            self.vucambio = (0, 16, 8, 4)[min(3, v * 4 // 128)]
+            if self.vucambio and not (VU0 <= self._val('mp') < VU0 + NVU):
+                self._poner_pared(VU0)                     # si la pared no estaba en un vúmetro, se pone
+            self.aviso = ('Vúmetro: ' + (f'cambia de color cada {self.vucambio} compases' if self.vucambio else 'fijo'),
+                          time.time())
         elif acc == 'ritmox':                              # tercios: medio, normal, doble
             self.ritmo.poner_mult((0.5, 1, 2)[min(2, v * 3 // 128)])
         elif acc == 'bancoabs':
@@ -2040,6 +2051,26 @@ class Mando:
 
     def _pedir_w(self):
         self.cola.pedir('W', lambda: f"W {self._val('pa')} {self._val('mp')} {self._val('se')}")
+
+    def _bucle_vu(self):
+        """Vúmetro que cambia de color: pasa al siguiente cada vucambio compases."""
+        t0 = time.monotonic()
+        while True:
+            time.sleep(0.25)
+            mp = self._val('mp')
+            if not self.vucambio or not (VU0 <= mp < VU0 + NVU):
+                t0 = time.monotonic()
+                continue
+            try:
+                bpm = float(self.ritmo.resumen().get('bpm') or 120)
+            except Exception:
+                bpm = 120.0
+            if time.monotonic() - t0 >= self.vucambio * 4 * 60 / bpm:
+                t0 = time.monotonic()
+                try:
+                    self._poner_pared(VU0 + (mp - VU0 + 1) % NVU)
+                except Exception:
+                    pass
 
     def _poner_pared(self, m):
         if m == self._val('mp') or not self._pared_lista():
