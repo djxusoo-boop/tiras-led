@@ -326,11 +326,50 @@ void ponerCamino(int16_t p, uint8_t v, uint8_t c) {
 // ===================== la pared (cuando va por su cuenta) =====================
 // Con nPared LED de pared al inicio de cada tira, el efecto solo dibuja en el techo y la
 // pared hace una de estas cosas (se pinta justo antes de enviar cada imagen):
-enum { P_SIGUE, P_VUMETRO, P_PULSO, P_REFLEJO, P_FONDO, P_ESTROBO, P_APAGADA };
-#define P_MODOS 7                // P_SIGUE: no va por su cuenta (el efecto usa la tira entera)
+enum { P_SIGUE, P_VUMETRO, P_PULSO, P_REFLEJO, P_FONDO, P_ESTROBO, P_APAGADA, P_VU0 };
+// Vumetros con colores propios (no los del techo): 3 colores de la barra (abajo, medio, arriba),
+// el de la bola del pico (que se queda arriba y cae despacio) y el estilo:
+// 0 normal, 1 degradado (mas luz cuanto mas alto), 2 espejo (desde el centro), 3 chispas
+#define VU_N 7
+const uint8_t VU_COL[VU_N][13] PROGMEM = {
+  {0x6D,0x28,0xD9, 0x9D,0x4E,0xF5, 0xC4,0xB5,0xFD, 0xFF,0xFF,0xFF, 1},   // amatista: morado, bola blanca
+  {0x1E,0x3A,0x8A, 0x1D,0x4E,0xD8, 0x60,0xA5,0xFA, 0xE0,0xF2,0xFE, 0},   // cobalto
+  {0x04,0x78,0x57, 0x05,0x96,0x69, 0x6E,0xE7,0xB7, 0xF0,0xFD,0xFA, 2},   // esmeralda
+  {0x9F,0x12,0x39, 0xBE,0x12,0x3C, 0xFB,0x71,0x85, 0xFF,0xE4,0xE6, 3},   // rubi
+  {0x92,0x40,0x0E, 0xB4,0x53,0x09, 0xFB,0xBF,0x24, 0xFF,0xF7,0xED, 1},   // ambar
+  {0x6B,0x21,0xA8, 0xA2,0x1C,0xAF, 0xF0,0xAB,0xFC, 0xFD,0xF4,0xFF, 0},   // orquidea
+  {0x85,0x4D,0x0E, 0xA1,0x62,0x07, 0xFD,0xE6,0x8A, 0xFF,0xFB,0xEB, 2},   // champan
+};
+#define P_MODOS (P_VU0 + VU_N)                // P_SIGUE: no va por su cuenta (el efecto usa la tira entera)
 uint8_t modoPared = P_SIGUE;
 uint8_t vu[MAX_TIRAS];           // altura del vumetro (o fuerza del reflejo) de cada tira
 uint8_t golpePared = 0;          // el ultimo golpe que ha visto la pared
+uint16_t pico[MAX_TIRAS];        // bola del pico de los vumetros de color (en 1/16 de LED)
+uint8_t esperaPico[MAX_TIRAS];   // imagenes que la bola se queda arriba antes de caer
+
+// Vumetro de color: barra de niv LED (color por altura) y la bola del pico, que cae despacio
+void vuColor(uint8_t q, uint8_t *d, uint8_t niv, uint8_t est) {
+  uint8_t n = nPared;
+  uint16_t ni = (uint16_t)niv << 4;
+  if (ni >= pico[q]) { pico[q] = ni; esperaPico[q] = 30; }
+  else if (esperaPico[q]) esperaPico[q]--;
+  else pico[q] = pico[q] > 3 ? pico[q] - 3 : 0;
+  uint8_t pk = pico[q] >> 4;
+  memset(d, 0, n);
+  if (est == 2) {                                   // espejo: desde el centro hacia los dos lados
+    uint8_t m = n / 2, h = niv / 2, hp = pk / 2;
+    for (uint8_t i = 0; i < h && i < m; i++) {
+      uint8_t x = (uint8_t)(((uint16_t)i * 3 / m) << 6) | 63;
+      d[m + i] = x; d[m - 1 - i] = x;
+    }
+    if (hp && hp < m) { d[m + hp] = 0xFF; d[m - 1 - hp] = 0xFF; }
+    return;
+  }
+  for (uint8_t i = 0; i < niv && i < n; i++)
+    d[i] = (uint8_t)(((uint16_t)i * 3 / n) << 6) | (est == 1 ? 14 + (uint16_t)i * 49 / n : 63);
+  if (est == 3 && niv + 2 < n && !azar(3)) d[niv + 1 + azar(n - niv - 1)] = (3 << 6) | 36;   // chispas
+  if (pk) for (uint8_t k = pk; k < pk + 2 && k < n; k++) d[k] = 0xFF;
+}
 
 // Barra de vumetro en n LED desde d[0]: niv LED en 3 colores (abajo el 0, en medio el 1 y
 // arriba el 2) y el pico (color 3) en pic y pic + 1 (pic = 0: sin pico)
@@ -350,7 +389,10 @@ void pintarPared() {
   else if (modoPared == P_ESTROBO) x = (f & 32) ? 0 : 0xFF;                            // 4 destellos por golpe, color 3
   for (uint8_t q = 0; q < nTiras; q++) {
     uint8_t *d = tiraMem(q);
-    if (modoPared == P_VUMETRO) {                   // cada golpe, una altura al azar (en el uno, mas alta)
+    if (modoPared >= P_VU0) {                       // vumetro de color: lo mismo, con su bola que cae despacio
+      if (nuevo) vu[q] = (uint16_t)nPared * (((nGolpe & 3) ? 110 : 190) + azar(66)) >> 8;
+      vuColor(q, d, (uint16_t)vu[q] * (255 - f) >> 8, pgm_read_byte(&VU_COL[modoPared - P_VU0][12]));
+    } else if (modoPared == P_VUMETRO) {            // cada golpe, una altura al azar (en el uno, mas alta)
       if (nuevo) vu[q] = (uint16_t)nPared * (((nGolpe & 3) ? 110 : 190) + azar(66)) >> 8;
       barra(d, nPared, (uint16_t)vu[q] * (255 - f) >> 8, (uint16_t)vu[q] * (255 - (f >> 1)) >> 8);
     } else if (modoPared == P_REFLEJO) reflejar(d, nPared, d + nPared, nL, vu[q], true);   // el color del techo, mas fuerte arriba

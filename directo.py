@@ -588,7 +588,8 @@ LETRAS = 'ABCDEFGH'                     # letra de cada banco
 
 # Tiras en L (suben por la pared y siguen por el techo): lo que hace la pared mientras el efecto va
 # en el techo (órdenes W y Q del Arduino, desde el programa 4). 0 = nada aparte: el efecto usa la tira entera.
-PARED = ['Con el techo', 'Vúmetro', 'Pulso', 'Reflejo', 'Luz de fondo', 'Estrobo', 'Apagada']
+PARED = ['Con el techo', 'Vúmetro', 'Pulso', 'Reflejo', 'Luz de fondo', 'Estrobo', 'Apagada',
+         'Vú amatista', 'Vú cobalto', 'Vú esmeralda', 'Vú rubí', 'Vú ámbar', 'Vú orquídea', 'Vú champán']
 
 # Ráfagas de estrobo de las escenas: (nombre, golpes del ciclo, desde el golpe, cuántos golpes).
 # El estrobo del Arduino corta la imagen 4 veces por golpe, a tiempo con la música.
