@@ -21,6 +21,7 @@ la web (POST /api/mando {"accion": "oido", "valor": 0/1}). Variables de entorno 
   OIDO=0            no escuchar nunca
 """
 import array
+import random
 import os
 import re
 import shutil
@@ -66,6 +67,8 @@ class Oido:
         self.nivel = 0.0                     # 0..1 aprox., para la web
         self._escena_puesta = None
         self._nivel_enviado = 0
+        self._recientes = []
+        self.pegadas_escena = 0
         if not shutil.which('arecord'):
             self.error = 'Falta arecord (sudo apt install alsa-utils)'
             return
@@ -171,8 +174,10 @@ class Oido:
                 if self.estado in ('bajon', 'subida'):
                     self._cambio('drop')                 # vuelve el bombo: ¡drop!
                     t_cambio = ahora
-                elif self.estado not in ('drop', 'normal') or (self.estado == 'drop' and ahora - t_cambio > 60):
-                    self.estado = 'normal'
+                elif self.estado not in ('drop', 'normal'):
+                    self._cambio('normal')               # entra la música (o vuelve tras el silencio)
+                elif self.pegadas - self.pegadas_escena >= 64:
+                    self._cambio('drop' if self.estado == 'drop' and ahora - t_cambio < 45 else 'normal')
 
     # ---------------- lo que hace con las luces ----------------
     def _pegada(self):
@@ -201,14 +206,24 @@ class Oido:
         self._nivel_enviado = n
 
     def _cambio(self, estado):
+        """Elige una escena que pegue con la parte de la canción, variando: cada banco tiene la fila 1
+        tranquila, la 2 con groove, la 3 a tope y la 4 especiales (ver escenas_fabrica.py)."""
         self.estado = estado
         if not self.activo:
             return
         esc = self.d.escenas
-        for nombre in ESCENAS.get(estado, ()):
-            for k, e in enumerate(esc.lista):
-                if e and e.get('nombre') == nombre:
-                    if k != esc.activa:
-                        esc.poner(k)
-                        self._escena_puesta = k
-                    return
+        fila = {'bajon': (0,), 'subida': (1, 3), 'drop': (2,), 'normal': (1, 2)}.get(estado)
+        if fila is None:
+            return
+        nombres = ESCENAS.get(estado, ())
+        if estado == 'subida':                         # las subidas, mejor una que se llame así
+            cand = [k for k, e in enumerate(esc.lista) if e and e.get('nombre') in nombres]
+        else:
+            cand = []
+        cand = cand or [k for k, e in enumerate(esc.lista) if e and (k % 16) // 4 in fila]
+        cand = [k for k in cand if k != esc.activa and k not in self._recientes] or cand
+        if cand:
+            k = random.choice(cand)
+            esc.poner(k)
+            self._recientes = (self._recientes + [k])[-8:]   # no repetir las últimas 8
+            self.pegadas_escena = self.pegadas
