@@ -1598,6 +1598,7 @@ ACCIONES = [
     ('estela', 'Estela: lo que se estiran los efectos al pasar (izquierda: la de cada efecto)', 'valor', 'Efectos'),
     ('oido', 'Oído: la música cambia las escenas (izquierda: no; derecha: sí)', 'valor', 'Escenas'),
     ('vucambio', 'Vúmetro que cambia de color (izquierda: no; luego cada 16, 8 o 4 compases)', 'valor', 'Pared y techo'),
+    ('libre', 'Todo al azar (sí / no): escenas, colores y pared van solos y alternando', 'boton', 'Escenas'),
     ('bancoabs', 'Banco de escenas (de la A a la última)', 'valor', 'Escenas'),
     ('tap', 'TAP (toca a cada golpe)', 'boton', 'Ritmo'),
     ('uno', 'El uno (primer golpe del compás)', 'boton', 'Ritmo'),
@@ -1663,7 +1664,7 @@ def mapa_k1():
     cc(14, 'oido')
     cc(15, 'vucambio')                                   # fila 3, a la derecha: vúmetro que cambia de color                                       # fila 3: el oído (la música manda)                                     # fila 3: lo que se estiran los efectos
     cc(12, 'bancoabs')                                   # fila 3, a la izquierda: el banco de escenas
-    nota(14, 'auto')                                     # pulsar el encoder de abajo a la derecha
+    nota(14, 'libre')                                     # pulsar el encoder de abajo a la derecha
     cc(20, 'banco', rel=True)                            # encoders de abajo
     cc(21, 'ajuste', rel=True)
     nota(13, 'parar')
@@ -1865,6 +1866,20 @@ class Mando:
                 self.especiales.soltar_todo('mando')
             self.aviso = ('Matriz: efectos especiales (EXIT para volver a las escenas)' if self.pagina_fx
                           else 'Matriz: escenas', time.time())
+        elif acc == 'libre' and self.piloto:              # todo al azar / todo a mano
+            self.libre = not getattr(self, 'libre', False)
+            if self.libre:
+                self.piloto.poner(8)                       # escenas solas cada 8 compases, en el uno
+                self._poner('t', 0)
+                self.cola.pedir('T', 'T 0')                # colores que cambian solos
+                self.escenas.pared_fija = None             # la pared la deciden las escenas
+                self.vucambio = 0
+                if getattr(self, 'oido', None):
+                    self.oido.poner(True)                  # y si hay tarjeta, la música manda
+                self.aviso = ('Todo al azar: las luces juegan solas', time.time())
+            else:
+                self.piloto.poner(0)
+                self.aviso = ('Todo a mano: tú mandas', time.time())
         elif acc == 'auto' and self.piloto:
             self.piloto.alternar()
             p = self.piloto
