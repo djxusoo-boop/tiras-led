@@ -233,7 +233,7 @@ void enviarTodo() {
   uint32_t acc = 0;
   for (uint8_t c = 0; c < 4; c++) acc += suma[c] * ((uint16_t)PAL[c][0] + PAL[c][1] + PAL[c][2]);
   uint8_t br = cfg.brillo;
-  if (msBeat && cfg.pulso) {                // pulso: a tope en el golpe y baja hasta el siguiente
+  if (cfg.pulso) {                          // pulso (flash): a tope en el golpe y baja hasta el siguiente; sin musica, con el reloj propio
     uint8_t caida = cuad(255 - faseGolpe());
     br = (uint16_t)br * (uint8_t)(255 - cfg.pulso + ((uint16_t)cfg.pulso * caida >> 8)) >> 8;
   }
