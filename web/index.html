@@ -1809,7 +1809,7 @@ const ESTROBO_SUBE = [0, 4, 3, 2, 1, 5, 6];
 const ESTROBO_SUBE_TXT = ['No', 'Cada 8 compases', 'Cada 4 compases', 'Cada 2 compases', 'Cada compás', 'Golpes 2 y 4', 'Siempre'];
 function patronEstrobo() { return R && R.directo && R.directo.estrobo ? R.directo.estrobo.patron || 0 : 0; }
 function bancoActual() { return (R && R.directo && R.directo.banco != null) ? R.directo.banco : (ESC ? ESC.banco || 0 : 0); }
-const LETRAS = 'ABCDEFGH';
+const LETRAS = 'ABCDEFGHIJKL';
 function letraEscena(n) { return LETRAS[Math.floor(n / 16)] + (n % 16 + 1); }
 let avisoMandoAnt = null, aprendiaAnt = false, k1Abierto = null;
 const FRASES = [[0, 'Por tiempo'], [1, 'Cada compás'], [2, '2'], [4, '4'], [8, '8'], [16, '16 compases']];
@@ -1825,7 +1825,7 @@ const CORTO = {
   pared0: 'Pared con techo', pared1: 'Pared vúmetro', pared2: 'Pared pulso', pared3: 'Pared reflejo',
   pared4: 'Pared de fondo', pared5: 'Pared estrobo', pared6: 'Pared apagada',
 };
-for (let i = 0; i < 8; i++) CORTO['banco' + i] = 'Banco ' + 'ABCDEFGH'[i];
+for (let i = 0; i < 12; i++) CORTO['banco' + i] = 'Banco ' + LETRAS[i];
 const AYUDA_TRAKTOR = 'Para seguir a Traktor: en Preferencias → Controller Manager añade un «Generic MIDI» con Out-Port «Traktor Virtual Output» (o «Tiras LED»); en Preferences → External Sync elige EXT y marca «Enable MIDI Clock», y pulsa play en el Master Clock. Con varios ordenadores en la misma red (el mismo router): pulsa LINK en cada Traktor. Sin Traktor: toca TAP a cada golpe.';
 
 function paginaFx() { return !!(R && R.directo && R.directo.especiales && R.directo.especiales.pagina); }

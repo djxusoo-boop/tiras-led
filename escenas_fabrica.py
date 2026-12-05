@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Escenas de fábrica: 8 bancos de 16 (el orden es el de la matriz 4x4 de la Xone:K1, por filas).
+"""Escenas de fábrica: 9 bancos de 16 (el orden es el de la matriz 4x4 de la Xone:K1, por filas).
 
 Banco A lo diseñó un agente de DeepSeek y los bancos B, C y D otros tres; todo repasado a mano.
 El banco E (pared y techo) es para tiras en L: un tramo en la pared, detrás de la cabina, y el
@@ -17,7 +17,7 @@ la pared, o salen del final). Opcional: tiras (grupo 0-2 de cada tira, en el ord
 cable; con zonas 1-4, cada grupo hace su juego). Si no llevan pared ni sentido, 0 y 0: como antes, la tira entera.
 """
 
-BANCOS = ['Esenciales', 'Estrobos', 'Ambientes', 'Estilos', 'Pared y techo', 'Tiras y tramos', 'Juegos de tiras', 'Sólidos']
+BANCOS = ['Esenciales', 'Estrobos', 'Ambientes', 'Estilos', 'Pared y techo', 'Tiras y tramos', 'Juegos de tiras', 'Sólidos', 'Cabina']
 
 ESCENAS_FABRICA = [
     # ---------------- banco A · Esenciales: lo de siempre, ordenado por energía ----------------
@@ -485,4 +485,25 @@ ESCENAS_FABRICA = [
     {'nombre': 'Vú a golpes', 'desc': 'Vúmetro de verde a rojo que sube con el bajo.', 'color': '#00e070', 'efectos': ['efGolpes'], 'modo': 1, 'tema': 14, 'colores': ['00ff66', 'ffff00', 'ff2200', 'ffffff'], 'zonas': 0, 'vel': 140, 'pulso': 170, 'frase': 4, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 1, 'sentido': 0},
     {'nombre': 'Fondo Suave', 'desc': 'Fondo azul profundo que respira tras la fiesta.', 'color': '#102a6b', 'efectos': ['efRespiracion'], 'modo': 1, 'tema': 14, 'colores': ['2040ff', '6a20d0', '1060c0', 'a090ff'], 'zonas': 0, 'vel': 75, 'pulso': 80, 'frase': 16, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 4, 'sentido': 0},
     {'nombre': 'Olas Neón', 'desc': 'Olas neón de cian y magenta recorriendo las tiras.', 'color': '#ff00c8', 'efectos': ['efAlternas'], 'modo': 1, 'tema': 14, 'colores': ['00e5ff', 'ff00c8', '0066ff', 'ffffff'], 'zonas': 0, 'vel': 130, 'pulso': 120, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 2, 'pared': 2, 'sentido': 0},
+    # ---------------- banco I · Cabina (agente de DeepSeek): pared a veces con el techo y a veces independiente ----------------
+    # fila 1
+    {'nombre': 'Entrada', 'desc': 'Aurora lenta y respiración para abrir la sala sin prisa.', 'color': '#2ec4a6', 'efectos': ['efAurora', 'efRespiracion'], 'modo': 1, 'tema': 14, 'colores': ['1a4d5c', '2ec4a6', '7b5cff', 'e8fff6'], 'zonas': 4, 'vel': 50, 'pulso': 20, 'frase': 16, 'velRitmo': 0, 'estrobo': 0, 'pared': 0, 'sentido': 0, 'dur': 10},
+    {'nombre': 'Primera luz', 'desc': 'Champán y lavanda titilando: primer brillo de la noche.', 'color': '#8f7bd6', 'efectos': ['efTitilar', 'efPurpurina'], 'modo': 0, 'tema': 14, 'colores': ['3a2b5c', '8f7bd6', 'e8c98a', 'fff6e0'], 'zonas': 2, 'tiras': [0, 1, 1, 0], 'vel': 55, 'pulso': 30, 'frase': 16, 'velRitmo': 0, 'estrobo': 0, 'pared': 4, 'sentido': 1, 'dur': 10},
+    {'nombre': 'Latido', 'desc': 'Pum-pum cálido desde el centro, con ondas suaves.', 'color': '#d94f5c', 'efectos': ['efLatido', 'efPulsos'], 'modo': 1, 'tema': 14, 'colores': ['5c1f2e', 'd94f5c', 'f2a65a', 'fff0d6'], 'zonas': 0, 'tiras': [0, 0, 1, 1], 'vel': 60, 'pulso': 70, 'frase': 8, 'velRitmo': 1, 'estrobo': 0, 'pared': 2, 'sentido': 0, 'dur': 10},
+    {'nombre': 'Cortina', 'desc': 'La cortina se abre en espejo y una ola recorre las tiras.', 'color': '#1f8fd6', 'efectos': ['efCortina', 'efOlaColumnas'], 'modo': 1, 'tema': 14, 'colores': ['0a2a4a', '1f8fd6', '6fe3e1', 'eaffff'], 'zonas': 3, 'tiras': [0, 1, 0, 1], 'vel': 65, 'pulso': 50, 'frase': 8, 'velRitmo': 0, 'estrobo': 0, 'pared': 3, 'sentido': 1, 'dur': 10},
+    # fila 2
+    {'nombre': 'Groove', 'desc': 'Ecualizador y ondas al ritmo, por turnos y en naranja.', 'color': '#ff9a3c', 'efectos': ['efEcualizador', 'efOndasRitmo'], 'modo': 0, 'tema': 14, 'colores': ['4a1533', 'e04b6f', 'ff9a3c', 'ffe8b0'], 'zonas': 1, 'tiras': [0, 0, 1, 1], 'vel': 75, 'pulso': 100, 'frase': 8, 'velRitmo': 1, 'estrobo': 0, 'pared': 1, 'sentido': 0, 'dur': 10},
+    {'nombre': 'Serpiente', 'desc': 'La serpiente sube por la L y las rayas la persiguen.', 'color': '#18a86b', 'efectos': ['efSerpiente', 'efRayas'], 'modo': 1, 'tema': 14, 'colores': ['063d2b', '18a86b', '9be564', 'eaffd0'], 'zonas': 2, 'tiras': [0, 1, 1, 0], 'vel': 85, 'pulso': 90, 'frase': 8, 'velRitmo': 1, 'estrobo': 5, 'pared': 9, 'sentido': 1, 'dur': 10},
+    {'nombre': 'Persecución', 'desc': 'Persecución salteada con pared apagada: solo la L manda.', 'color': '#7a2cff', 'efectos': ['efPersecucion', 'efAlternas'], 'modo': 1, 'tema': 14, 'colores': ['1a0b3d', '7a2cff', 'ff3d9a', 'e8f0ff'], 'zonas': 0, 'tiras': [0, 1, 0, 1], 'vel': 90, 'pulso': 130, 'frase': 4, 'velRitmo': 1, 'estrobo': 0, 'pared': 6, 'sentido': 1, 'dur': 10},
+    {'nombre': 'Cruce', 'desc': 'Dos colores se cruzan y rebotan en espejo, sin parar.', 'color': '#a03cff', 'efectos': ['efCruce', 'efDiagonal', 'efContrarios'], 'modo': 0, 'tema': 14, 'colores': ['2a0b4a', 'a03cff', '2f7bff', 'f0e6ff'], 'zonas': 3, 'tiras': [0, 1, 1, 0], 'vel': 80, 'pulso': 110, 'frase': 8, 'velRitmo': 0, 'estrobo': 2, 'pared': 12, 'sentido': 0, 'dur': 10},
+    # fila 3
+    {'nombre': 'Drop', 'desc': 'Golpes a tope, estrobo siempre y pared rubí chispeante.', 'color': '#e0102a', 'efectos': ['efGolpes', 'efEstroboCompas'], 'modo': 1, 'tema': 14, 'colores': ['3d0508', 'e0102a', 'ff6a3d', 'ffffff'], 'zonas': 0, 'vel': 120, 'pulso': 190, 'frase': 4, 'velRitmo': 1, 'estrobo': 6, 'pared': 10, 'sentido': 0, 'dur': 10},
+    {'nombre': 'Fuego', 'desc': 'Llamas, brasas y meteoros: la cabina arde en cada golpe.', 'color': '#ff8a00', 'efectos': ['efFuego', 'efBrasas', 'efMeteoros'], 'modo': 0, 'tema': 14, 'colores': ['3d0a00', 'd92600', 'ff8a00', 'ffe066'], 'zonas': 2, 'tiras': [0, 0, 1, 1], 'vel': 115, 'pulso': 170, 'frase': 4, 'velRitmo': 1, 'estrobo': 5, 'pared': 17, 'sentido': 1, 'dur': 10},
+    {'nombre': 'Láser', 'desc': 'Láseres y disparos cruzan el techo; la pared queda a oscuras.', 'color': '#0055ff', 'efectos': ['efLaser', 'efDisparos'], 'modo': 0, 'tema': 14, 'colores': ['001a3d', '0055ff', '00ffa8', 'e8ffff'], 'zonas': 1, 'tiras': [0, 1, 0, 1], 'vel': 140, 'pulso': 200, 'frase': 4, 'velRitmo': 1, 'estrobo': 1, 'pared': 8, 'sentido': 0, 'dur': 10},
+    {'nombre': 'Subida', 'desc': 'Se llena golpe a golpe y estalla antes del fogonazo final.', 'color': '#ffae00', 'efectos': ['efSubida', 'efBarridoRitmo'], 'modo': 1, 'tema': 14, 'colores': ['3d2a00', 'ffae00', 'ffe680', 'ffffff'], 'zonas': 3, 'tiras': [0, 1, 2, 0], 'vel': 130, 'pulso': 160, 'frase': 8, 'velRitmo': 1, 'estrobo': 2, 'pared': 0, 'sentido': 1, 'dur': 10},
+    # fila 4
+    {'nombre': 'Fuegos artif', 'desc': 'Cohetes que chocan y explotan en chispas de champán.', 'color': '#d4af37', 'efectos': ['efFuegosArtificiales', 'efColision'], 'modo': 0, 'tema': 14, 'colores': ['2a0b3d', 'd4af37', 'ff5ea8', 'fff4d6'], 'zonas': 3, 'tiras': [0, 1, 1, 0], 'vel': 100, 'pulso': 150, 'frase': 16, 'velRitmo': 0, 'estrobo': 3, 'pared': 13, 'sentido': 0, 'dur': 10},
+    {'nombre': 'Océano', 'desc': 'Olas y gotas de océano: pausa húmeda antes del siguiente drop.', 'color': '#0077b6', 'efectos': ['efOlas', 'efGotas'], 'modo': 1, 'tema': 14, 'colores': ['001f3d', '0077b6', '00d4c8', 'dffbff'], 'zonas': 4, 'tiras': [0, 0, 1, 1], 'vel': 70, 'pulso': 60, 'frase': 16, 'velRitmo': 0, 'estrobo': 0, 'pared': 19, 'sentido': 1, 'dur': 10},
+    {'nombre': 'Tormenta', 'desc': 'Lluvia azul, relámpagos y estrobo en los golpes 2 y 4.', 'color': '#2b4c8c', 'efectos': ['efTormenta', 'efRelampagos'], 'modo': 0, 'tema': 14, 'colores': ['0a0f2a', '2b4c8c', '7fb2ff', 'f0f8ff'], 'zonas': 1, 'tiras': [0, 1, 0, 1], 'vel': 110, 'pulso': 180, 'frase': 8, 'velRitmo': 1, 'estrobo': 5, 'pared': 5, 'sentido': 0, 'dur': 10},
+    {'nombre': 'Caja sorpresa', 'desc': 'Plasma y estrellas al azar: cada pasada es distinta.', 'color': '#b06cff', 'efectos': ['efPlasma', 'efEstrellas'], 'modo': 0, 'tema': 0, 'zonas': 4, 'tiras': [0, 2, 1, 0], 'vel': 95, 'pulso': 120, 'frase': 8, 'velRitmo': 1, 'estrobo': 2, 'pared': 20, 'sentido': 1, 'dur': 10},
 ]

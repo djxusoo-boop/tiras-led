@@ -584,7 +584,7 @@ class Ritmo:
 FRASES = (0, 1, 2, 4, 8, 16, 32)
 
 NESC = 16 * len(BANCOS)                 # escenas en total (bancos de 16)
-LETRAS = 'ABCDEFGH'                     # letra de cada banco
+LETRAS = 'ABCDEFGHIJKL'                    # letra de cada banco
 
 # Tiras en L (suben por la pared y siguen por el techo): lo que hace la pared mientras el efecto va
 # en el techo (órdenes W y Q del Arduino, desde el programa 4). 0 = nada aparte: el efecto usa la tira entera.
