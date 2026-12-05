@@ -123,9 +123,12 @@ TIRAS EN L: PARED Y TECHO
        Luz de fondo   luz suave que respira, como un contraluz para el que pincha
        Estrobo        destellos rápidos al ritmo
        Apagada        la pared a oscuras
-       Vú amatista, cobalto, esmeralda, rubí, ámbar, orquídea y champán: vúmetros con
-                      sus propios colores (no los del techo) y una bola de pico que se
-                      queda arriba y cae despacio. Amatista: morado con la bola blanca.
+       Vú amatista, cobalto, esmeralda, rubí, ámbar, orquídea, champán, turquesa,
+       atardecer, hielo, fuego, lavanda y océano: vúmetros con sus propios colores
+                      (no los del techo) y una bola blanca de pico que se queda arriba
+                      unos 2,5 segundos y luego cae despacio. Estilos: degradado (amatista,
+                      ámbar, turquesa), espejo desde el centro (esmeralda, champán, lavanda),
+                      chispas (rubí, fuego) y a puntos (hielo, océano).
      ...y hacia dónde van los efectos del techo: «Desde la pared» (salen de la cabina hacia
      la pista) o «Hacia la pared» (vienen del fondo hacia la cabina). Sin pared puesta, el
      sentido también vale: desde el inicio o desde el final de las tiras.
