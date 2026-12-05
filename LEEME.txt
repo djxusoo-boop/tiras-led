@@ -297,4 +297,9 @@ NOVEDADES (5 de diciembre de 2026)
     Raspberry. En el bajón pone una escena tranquila, en el subidón «Subida» y en el drop
     «Drop». Se enciende y apaga con el potenciómetro 3 de la fila 3 de la Xone.
   - Xone: perillas nuevas de colores, forma, ritmo, banco, estela y oído (ver la chuleta).
+  - OTRO ROUTER (en la fiesta): la app se abre SIEMPRE en  http://kali-raspberrypi.local:8080
+    (no hace falta saber la IP). Lo más fácil y seguro: cable de red de la Raspberry al router,
+    se conecta sola. Por wifi: antes de ir, con el teclado en la Raspberry, en una terminal:
+      sudo nmcli dev wifi connect "NOMBRE_DE_LA_WIFI" password "CLAVE_DE_LA_WIFI"
+    La recuerda para siempre y se conecta sola cuando la vea.
 

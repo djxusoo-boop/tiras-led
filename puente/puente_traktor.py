@@ -4,13 +4,13 @@
 el tempo (golpes por minuto) y el uno de cada compás.
 
 Hace falta cuando macOS no deja a Traktor hablar con la red local (permiso «Red local"):
-entonces su Link solo se oye dentro del Mac. Uso:  python3 puente_traktor.py [IP de la Raspberry]
+entonces su Link solo se oye dentro del Mac. Uso:  python3 puente_traktor.py [nombre o IP de la Raspberry; por defecto kali-raspberrypi.local]
 """
 import json, os, sys, time, urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import link_ableton
 
-PI = 'http://' + (sys.argv[1] if len(sys.argv) > 1 else '192.168.1.135') + ':8080/api/ritmo'
+PI = 'http://' + (sys.argv[1] if len(sys.argv) > 1 else 'kali-raspberrypi.local') + ':8080/api/ritmo'
 LAT = 0.015            # lo que tarda en llegar la orden por la wifi (aprox.)
 
 def mandar(accion, valor=None):

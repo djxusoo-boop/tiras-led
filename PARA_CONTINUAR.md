@@ -140,7 +140,7 @@ Compilar SIEMPRE con `-mcall-prologues` (ver más arriba) o no cabe.
 ### Puente Traktor (puente/puente_traktor.py, en el Mac)
 macOS no deja salir el Link de Traktor a la red si Traktor no tiene el permiso «Red local».
 El puente lee el Link dentro del Mac y manda a la Raspberry el tempo y el uno
-(`/api/ritmo`). Se arranca con `python3 puente/puente_traktor.py 192.168.1.135`.
+(`/api/ritmo`). Se arranca con `python3 puente/puente_traktor.py` (busca la Raspberry por su nombre, kali-raspberrypi.local, así vale en cualquier router).
 Lo ideal es dar el permiso a Traktor y no usar el puente.
 
 ### Ideas pendientes
