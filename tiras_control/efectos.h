@@ -356,7 +356,8 @@ uint8_t modoPared = P_SIGUE;
 uint8_t vu[MAX_TIRAS];           // altura del vumetro (o fuerza del reflejo) de cada tira
 uint8_t golpePared = 0;          // el ultimo golpe que ha visto la pared
 uint16_t pico[MAX_TIRAS];        // bola del pico de los vumetros de color (en 1/16 de LED)
-uint8_t esperaPico[MAX_TIRAS];   // imagenes que la bola se queda arriba antes de caer
+uint8_t esperaPico[MAX_TIRAS];
+uint8_t nivelU = 0;              // nivel de la musica (orden U, del oido de la Raspberry); 0 = a golpes al azar   // imagenes que la bola se queda arriba antes de caer
 
 // Vumetro de color: barra de niv LED (color por altura) y la bola del pico, que cae despacio
 void vuColor(uint8_t q, uint8_t *d, uint8_t niv, uint8_t est) {
@@ -404,10 +405,12 @@ void pintarPared() {
       for (uint8_t i = 0; i < nPared; i++) d[i] = (d[i] & 63) > 3 ? d[i] - 3 : 0;
       for (uint8_t k = f < 40 ? 3 : 1; k; k--) if (azar(255) > f) d[azar(nPared)] = (azar(4) << 6) | 63;
     } else if (ES_VU) {                             // vumetro de color: lo mismo, con su bola que cae despacio
-      if (nuevo) vu[q] = (uint16_t)nPared * (((nGolpe & 3) ? 110 : 190) + azar(66)) >> 8;
+      if (nivelU) { vu[q] = (uint16_t)(nPared - azar(4)) * nivelU >> 8; f = 0; }   // con el oido: la musica de verdad
+      else if (nuevo) vu[q] = (uint16_t)nPared * (((nGolpe & 3) ? 110 : 190) + azar(66)) >> 8;
       vuColor(q, d, (uint16_t)vu[q] * (255 - f) >> 8, pgm_read_byte(&VU_COL[modoPared - P_VU0][12]));
     } else if (modoPared == P_VUMETRO) {            // cada golpe, una altura al azar (en el uno, mas alta)
-      if (nuevo) vu[q] = (uint16_t)nPared * (((nGolpe & 3) ? 110 : 190) + azar(66)) >> 8;
+      if (nivelU) { vu[q] = (uint16_t)(nPared - azar(4)) * nivelU >> 8; f = 0; }
+      else if (nuevo) vu[q] = (uint16_t)nPared * (((nGolpe & 3) ? 110 : 190) + azar(66)) >> 8;
       barra(d, nPared, (uint16_t)vu[q] * (255 - f) >> 8, (uint16_t)vu[q] * (255 - (f >> 1)) >> 8);
     } else if (modoPared == P_REFLEJO) reflejar(d, nPared, d + nPared, nL, vu[q], true);   // el color del techo, mas fuerte arriba
     else memset(d, x, nPared);                      // pulso, fondo, estrobo o apagada
@@ -582,32 +585,16 @@ void efBolas() {
   }
 }
 
-// Carrera: cuenta atras, una calle por tira, y la ganadora celebra
-void efCarrera() {
+// Color solido: todo de un color; en cada compas pasa al siguiente (colores 0, 1, 2) con un
+// fundido suave. Con los colores iguales (escena de colores propios) se queda fijo, sin fundido.
+void efSolido() {
   while (sigue()) {
-    int16_t pos[MAX_TIRAS]; uint8_t base[MAX_TIRAS];
-    for (uint8_t t = 0; t < MAX_TIRAS; t++) { pos[t] = 0; base[t] = 26 + azar(12); }
-    for (uint8_t n = 0; n < 3 && sigue(); n++) {
-      limpiar();
-      for (uint8_t t = 0; t < nT; t++) segmento(t, 0, 3, 255, n == 2 ? 3 : 0);
-      esperar(300);
-      limpiar();
-      esperar(250);
-    }
-    int8_t ganador = -1;
-    while (sigue() && ganador < 0) {
-      fundir(205);
-      for (uint8_t t = 0; t < nT; t++) {
-        pos[t] += base[t] + azar(20) - 10;
-        puntoSuave(t, pos[t], 255, t % 4, 2);
-        if ((pos[t] >> 4) >= nL - 2 && ganador < 0) ganador = t;
-      }
-      mostrar();
-    }
-    for (uint8_t n = 0; n < 4 && ganador >= 0 && sigue(); n++) {
-      limpiar(); columna(ganador, 255, ganador % 4); esperar(180);
-      limpiar(); esperar(120);
-    }
+    uint8_t f = faseGolpe(), g = nGolpe & 3, c = (nGolpe >> 2) % 3, v = 255;
+    bool cambia = memcmp(PAL[c], PAL[(c + 1) % 3], 3);
+    if (cambia && g == 3 && f > 128) v = (255 - f) * 2;            // se apaga al final del compas
+    else if (g == 0 && f < 128 && memcmp(PAL[c], PAL[(c + 2) % 3], 3)) v = 128 + f;   // y entra el siguiente
+    todo(v, c);
+    mostrar();
   }
 }
 
@@ -1321,21 +1308,12 @@ void efApilar() {
   }
 }
 
-// Navidad: bloques rojos y verdes que avanzan con destellos dorados
-void efNavidad() {
-  paletaPropia(ROJO, VERDE, CALIDO, AMARILLO);
-  uint8_t desp = 0, sub = 0;
+// Alterno: tiras salteadas en dos colores (0 y 1) que se cambian en cada golpe
+void efAlterno() {
   while (sigue()) {
-    for (uint8_t t = 0; t < nT; t++) {
-      uint8_t k = (desp + t * 5) % 20;
-      for (uint8_t i = 0; i < nL; i++) {
-        luz[t][i] = k < 8 ? codificar(170, 0) : ((k >= 10 && k < 18) ? codificar(170, 1) : 0);
-        if (++k >= 20) k = 0;
-      }
-    }
-    for (uint8_t n = 0; n < 6; n++) fijar(azar(nT), azar(nL), 255, 2 + (rnd8() & 1));
+    uint8_t v = 255 - (faseGolpe() >> 2), b = nGolpe & 1;
+    for (uint8_t t = 0; t < nT; t++) columna(t, v, (t & 1) ^ b);
     mostrar();
-    if (++sub >= 3) { sub = 0; if (++desp >= 20) desp = 0; }
   }
 }
 
@@ -1609,7 +1587,7 @@ void pruebaTramos() {
 #define EFECTOS(X) \
   X(efBarrido, 8)     X(efDiagonal, 8)      X(efContrarios, 8)   X(efRebotes, 8)     \
   X(efPendulos, 12)   X(efMeteoros, 9)      X(efCruce, 8)        X(efSerpiente, 9)   \
-  X(efBolas, 10)      X(efCarrera, 12)      X(efDisparos, 8)     X(efColision, 9)    \
+  X(efBolas, 10)      X(efSolido, 12)       X(efDisparos, 8)     X(efColision, 9)    \
   X(efPintura, 10)    X(efCortina, 9)       X(efPulsos, 8)       X(efUnaAUna, 8)     \
   X(efLlenarVaciar, 8) X(efCentroFuera, 8)  X(efOlaColumnas, 8)  X(efRelampagos, 7)  \
   X(efSirena, 6)      X(efRespiracion, 9)   X(efLatido, 8)       X(efEcualizador, 10) \
@@ -1617,7 +1595,7 @@ void pruebaTramos() {
   X(efPlasma, 10)     X(efAurora, 10)       X(efFuego, 10)       X(efMatrix, 9)      \
   X(efBrasas, 9)      X(efTitilar, 9)       X(efPurpurina, 8)    X(efOnda, 9)        \
   X(efGotas, 9)       X(efFuegosArtificiales, 12) X(efBillar, 9) X(efTormenta, 10)   \
-  X(efOlas, 10)       X(efApilar, 12)       X(efNavidad, 9)      X(efEstrellas, 7)   \
+  X(efOlas, 10)       X(efApilar, 12)       X(efAlterno, 9)      X(efEstrellas, 7)   \
   X(efGolpes, 8)      X(efPersecucion, 8)   X(efBarridoRitmo, 8) X(efEstroboCompas, 8) \
   X(efSubida, 10)     X(efOndasRitmo, 8)    X(efVumetro, 8)      X(efLaser, 8)       \
   X(efAlternas, 8)    X(efCuatroTiempos, 8)

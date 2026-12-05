@@ -432,6 +432,8 @@ class Web(BaseHTTPRequestHandler):
         ruta = urlparse(self.path).path
         if ruta in ('/', '/index.html'):
             self._archivo('index.html', 'text/html; charset=utf-8')
+        elif ruta in ('/xone', '/xone.html'):        # panel en tiempo real para poner al lado de la Xone
+            self._archivo('xone.html', 'text/html; charset=utf-8')
         elif ruta == '/icono.png':
             self._archivo('icono.png', 'image/png')
         elif ruta == '/manifest.webmanifest':

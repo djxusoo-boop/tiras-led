@@ -869,7 +869,7 @@ const INFO = {
   efCruce: ['Cruce', 'Dos colores en sentidos contrarios que se cruzan en el centro'],
   efSerpiente: ['Serpiente', 'Recorre todas las tiras siguiendo el cable'],
   efBolas: ['Bolas', 'Bolas que botan con gravedad'],
-  efCarrera: ['Carrera', 'Cuenta atrás, una calle por tira, y la ganadora lo celebra'],
+  efSolido: ['Color sólido', 'Todo de un color; en cada compás pasa al siguiente con un fundido'],
   efDisparos: ['Disparos', 'Rayos rápidos y cortos en calles y sentidos al azar'],
   efColision: ['Colisión', 'Dos cometas chocan en el centro y explotan'],
   efPintura: ['Pintura', 'Las tiras se van pintando de un color y luego de otro'],
@@ -902,7 +902,7 @@ const INFO = {
   efTormenta: ['Tormenta', 'Lluvia azul y relámpagos blancos'],
   efOlas: ['Olas del mar', 'Azules con crestas de espuma blanca'],
   efApilar: ['Apilar', 'Bloques que se amontonan hasta llenar la tira'],
-  efNavidad: ['Navidad', 'Bloques rojos y verdes con destellos dorados'],
+  efAlterno: ['Alterno', 'Tiras salteadas en dos colores que se cambian en cada golpe'],
   efEstrellas: ['Estrellas', 'Destellos rápidos por todas partes'],
   efGolpes: ['Golpes', 'Todo se enciende en cada golpe y se apaga suave; el primero de cada compás va a tope en blanco'],
   efPersecucion: ['Persecución', 'Cada golpe enciende la siguiente tira y las anteriores se apagan; cambia de sentido cada compás'],
@@ -917,11 +917,11 @@ const INFO = {
 };
 const CATEGORIAS = [
   ['Al ritmo de la música', ['efGolpes', 'efPersecucion', 'efBarridoRitmo', 'efEstroboCompas', 'efSubida', 'efOndasRitmo', 'efVumetro', 'efLaser', 'efAlternas', 'efCuatroTiempos']],
-  ['Barridos y cometas', ['efBarrido', 'efDiagonal', 'efContrarios', 'efRebotes', 'efPendulos', 'efMeteoros', 'efCruce', 'efSerpiente', 'efBolas', 'efCarrera', 'efDisparos', 'efColision', 'efPintura', 'efCortina', 'efPulsos']],
+  ['Barridos y cometas', ['efBarrido', 'efDiagonal', 'efContrarios', 'efRebotes', 'efPendulos', 'efMeteoros', 'efCruce', 'efSerpiente', 'efBolas', 'efSolido', 'efDisparos', 'efColision', 'efPintura', 'efCortina', 'efPulsos']],
   ['Tiras enteras', ['efUnaAUna', 'efLlenarVaciar', 'efCentroFuera', 'efOlaColumnas', 'efRelampagos', 'efSirena', 'efRespiracion', 'efLatido', 'efEcualizador', 'efCarga']],
-  ['Dibujos y texturas', ['efTeatro', 'efRayas', 'efBandas', 'efPlasma', 'efAurora', 'efFuego', 'efMatrix', 'efBrasas', 'efTitilar', 'efPurpurina', 'efOnda', 'efGotas', 'efFuegosArtificiales', 'efBillar', 'efTormenta', 'efOlas', 'efApilar', 'efNavidad', 'efEstrellas']],
+  ['Dibujos y texturas', ['efTeatro', 'efRayas', 'efBandas', 'efPlasma', 'efAurora', 'efFuego', 'efMatrix', 'efBrasas', 'efTitilar', 'efPurpurina', 'efOnda', 'efGotas', 'efFuegosArtificiales', 'efBillar', 'efTormenta', 'efOlas', 'efApilar', 'efAlterno', 'efEstrellas']],
 ];
-const PROPIOS = new Set(['efLatido', 'efAurora', 'efFuego', 'efMatrix', 'efBrasas', 'efTormenta', 'efOlas', 'efNavidad']);
+const PROPIOS = new Set(['efLatido', 'efAurora', 'efFuego', 'efMatrix', 'efBrasas', 'efTormenta', 'efOlas']);
 
 const COL = {
   Azul: '0000ff', Celeste: '0050ff', Cian: '00ffff', Turquesa: '00ff60', Verde: '00ff00', Lima: '70ff00', Amarillo: 'ffb000',

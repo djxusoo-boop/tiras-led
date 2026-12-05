@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Escenas de fábrica: 7 bancos de 16 (el orden es el de la matriz 4x4 de la Xone:K1, por filas).
+"""Escenas de fábrica: 8 bancos de 16 (el orden es el de la matriz 4x4 de la Xone:K1, por filas).
 
 Banco A lo diseñó un agente de DeepSeek y los bancos B, C y D otros tres; todo repasado a mano.
 El banco E (pared y techo) es para tiras en L: un tramo en la pared, detrás de la cabina, y el
@@ -17,7 +17,7 @@ la pared, o salen del final). Opcional: tiras (grupo 0-2 de cada tira, en el ord
 cable; con zonas 1-4, cada grupo hace su juego). Si no llevan pared ni sentido, 0 y 0: como antes, la tira entera.
 """
 
-BANCOS = ['Esenciales', 'Estrobos', 'Ambientes', 'Estilos', 'Pared y techo', 'Tiras y tramos', 'Juegos de tiras']
+BANCOS = ['Esenciales', 'Estrobos', 'Ambientes', 'Estilos', 'Pared y techo', 'Tiras y tramos', 'Juegos de tiras', 'Sólidos']
 
 ESCENAS_FABRICA = [
     # ---------------- banco A · Esenciales: lo de siempre, ordenado por energía ----------------
@@ -464,4 +464,25 @@ ESCENAS_FABRICA = [
      'efectos': ['efGolpes', 'efLaser', 'efAlternas'], 'modo': 0, 'tema': 0,
      'zonas': 3, 'vel': 150, 'pulso': 150, 'frase': 2, 'velRitmo': 1, 'dur': 0, 'estrobo': 6,
      'pared': 5, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
+    # ---------------- banco H · Sólidos (diseñado por un agente de DeepSeek): colores fijos, alternos y fundidos ----------------
+    # fila 1
+    {'nombre': 'Rojo Fijo', 'desc': 'Rojo puro y fijo, sin movimiento. La base tranquila perfecta.', 'color': '#ff2b2b', 'efectos': ['efSolido'], 'modo': 1, 'tema': 14, 'colores': ['ff0000', 'ff0000', 'ff0000', 'ff0000'], 'zonas': 0, 'vel': 60, 'pulso': 0, 'frase': 16, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 0, 'sentido': 0},
+    {'nombre': 'Azul Fijo', 'desc': 'Azul profundo constante, ideal para abrir la noche.', 'color': '#1f5bff', 'efectos': ['efSolido'], 'modo': 1, 'tema': 14, 'colores': ['0044ff', '0044ff', '0044ff', '0044ff'], 'zonas': 0, 'vel': 60, 'pulso': 0, 'frase': 16, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 0, 'sentido': 0},
+    {'nombre': 'Morado Fijo', 'desc': 'Morado fijo y elegante, sin parpadeos ni sorpresas.', 'color': '#8a2be2', 'efectos': ['efSolido'], 'modo': 1, 'tema': 14, 'colores': ['8000ff', '8000ff', '8000ff', '8000ff'], 'zonas': 0, 'vel': 60, 'pulso': 0, 'frase': 16, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 0, 'sentido': 0},
+    {'nombre': 'Cálido Fijo', 'desc': 'Blanco cálido suave para ambientes relajados.', 'color': '#ffd9a0', 'efectos': ['efSolido'], 'modo': 1, 'tema': 14, 'colores': ['fff0d0', 'fff0d0', 'fff0d0', 'fff0d0'], 'zonas': 0, 'vel': 60, 'pulso': 0, 'frase': 16, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 4, 'sentido': 0},
+    # fila 2
+    {'nombre': 'Fade Cálido', 'desc': 'Fundido de ámbar, coral y dorado, cálido y elegante.', 'color': '#ff9a3c', 'efectos': ['efSolido'], 'modo': 1, 'tema': 14, 'colores': ['ff9a3c', 'ff5e5e', 'ffd166', 'ffffff'], 'zonas': 0, 'vel': 85, 'pulso': 45, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 2, 'sentido': 0},
+    {'nombre': 'Océano', 'desc': 'Azules y turquesas que fluyen como el mar.', 'color': '#00b8d4', 'efectos': ['efSolido'], 'modo': 1, 'tema': 14, 'colores': ['1e90ff', '00c2a8', '6a5acd', 'e0ffff'], 'zonas': 0, 'vel': 80, 'pulso': 50, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 2, 'sentido': 0},
+    {'nombre': 'Atardecer', 'desc': 'Naranja, rosa y violeta fundiéndose al atardecer.', 'color': '#ff4d6d', 'efectos': ['efSolido'], 'modo': 1, 'tema': 14, 'colores': ['ff7a18', 'ff2e63', '7a1fa2', 'ffd6a5'], 'zonas': 0, 'vel': 90, 'pulso': 55, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 2, 'sentido': 0},
+    {'nombre': 'Respira Azul', 'desc': 'Respiración lenta en azul y cian, ritmo suave.', 'color': '#3aa0ff', 'efectos': ['efRespiracion'], 'modo': 1, 'tema': 14, 'colores': ['0044ff', '00c2ff', '1e90ff', 'e0ffff'], 'zonas': 0, 'vel': 70, 'pulso': 70, 'frase': 16, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 4, 'sentido': 0},
+    # fila 3
+    {'nombre': 'Rojo/Azul', 'desc': 'Rojos y azules alternos que cambian en cada golpe.', 'color': '#ff3355', 'efectos': ['efAlterno'], 'modo': 1, 'tema': 14, 'colores': ['ff1a1a', '1a4bff', 'ffffff', 'ffffff'], 'zonas': 0, 'vel': 140, 'pulso': 150, 'frase': 4, 'velRitmo': 0, 'dur': 10, 'estrobo': 5, 'pared': 0, 'sentido': 0},
+    {'nombre': 'Caos Neón', 'desc': 'Magenta y lima alternos con golpes y estrobo total.', 'color': '#d000ff', 'efectos': ['efAlterno', 'efGolpes'], 'modo': 1, 'tema': 14, 'colores': ['ff00c8', 'aaff00', 'ffffff', 'ffffff'], 'zonas': 0, 'vel': 150, 'pulso': 190, 'frase': 4, 'velRitmo': 0, 'dur': 10, 'estrobo': 6, 'pared': 5, 'sentido': 0},
+    {'nombre': 'Golpes Ya', 'desc': 'Destellos blancos y rojos marcando cada golpe.', 'color': '#ff2020', 'efectos': ['efGolpes'], 'modo': 1, 'tema': 14, 'colores': ['ff2020', 'ffffff', 'ffa500', 'ffffff'], 'zonas': 0, 'vel': 150, 'pulso': 200, 'frase': 4, 'velRitmo': 0, 'dur': 10, 'estrobo': 5, 'pared': 1, 'sentido': 0},
+    {'nombre': 'Estrobo Ya', 'desc': 'Estrobo por compás en blanco y azul, pura energía.', 'color': '#00e5ff', 'efectos': ['efEstroboCompas'], 'modo': 1, 'tema': 14, 'colores': ['ffffff', '0066ff', '00e5ff', 'ffffff'], 'zonas': 0, 'vel': 145, 'pulso': 180, 'frase': 4, 'velRitmo': 0, 'dur': 10, 'estrobo': 2, 'pared': 5, 'sentido': 0},
+    # fila 4
+    {'nombre': 'Chispas', 'desc': 'Chispas doradas y blancas saltando por el techo.', 'color': '#ffc400', 'efectos': ['efGolpes'], 'modo': 1, 'tema': 14, 'colores': ['ffc400', 'ffffff', '8a2be2', 'ffffff'], 'zonas': 0, 'vel': 135, 'pulso': 160, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 3, 'pared': 20, 'sentido': 0},
+    {'nombre': 'Vú a golpes', 'desc': 'Vúmetro de verde a rojo que sube con el bajo.', 'color': '#00e070', 'efectos': ['efGolpes'], 'modo': 1, 'tema': 14, 'colores': ['00ff66', 'ffff00', 'ff2200', 'ffffff'], 'zonas': 0, 'vel': 140, 'pulso': 170, 'frase': 4, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 1, 'sentido': 0},
+    {'nombre': 'Fondo Suave', 'desc': 'Fondo azul profundo que respira tras la fiesta.', 'color': '#102a6b', 'efectos': ['efRespiracion'], 'modo': 1, 'tema': 14, 'colores': ['2040ff', '6a20d0', '1060c0', 'a090ff'], 'zonas': 0, 'vel': 75, 'pulso': 80, 'frase': 16, 'velRitmo': 0, 'dur': 10, 'estrobo': 0, 'pared': 4, 'sentido': 0},
+    {'nombre': 'Olas Neón', 'desc': 'Olas neón de cian y magenta recorriendo las tiras.', 'color': '#ff00c8', 'efectos': ['efAlternas'], 'modo': 1, 'tema': 14, 'colores': ['00e5ff', 'ff00c8', '0066ff', 'ffffff'], 'zonas': 0, 'vel': 130, 'pulso': 120, 'frase': 8, 'velRitmo': 0, 'dur': 10, 'estrobo': 2, 'pared': 2, 'sentido': 0},
 ]

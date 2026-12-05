@@ -549,6 +549,7 @@ void procesar() {
               prueba = 0; saltar = true; break;
     case 'N': siguientePedido = true; prueba = 0; saltar = true; break;
     case 'S': if (a < 0) MAL; estela = limitar(a, 0, 240); break;   // S n: estelas mas largas (0 = normal)
+    case 'U': if (a < 0) MAL; nivelU = limitar(a, 0, 255); break;   // U n: nivel de la musica para los vumetros
     case 'T': if (a < 0 || a > 15) MAL; elegirColores(a); break;
     case 'C': {
       uint8_t nuevo[4][3];

@@ -65,6 +65,7 @@ class Oido:
         self.ultima_pegada = 0.0
         self.nivel = 0.0                     # 0..1 aprox., para la web
         self._escena_puesta = None
+        self._nivel_enviado = 0
         if not shutil.which('arecord'):
             self.error = 'Falta arecord (sudo apt install alsa-utils)'
             return
@@ -112,7 +113,7 @@ class Oido:
         lento_b = largo_b = lento_t = 1e-6              # medias: ~0,15 s, ~20 s y ~2 s
         rapido_b = 0.0
         hist_t = []                                      # energía de los últimos ~6 s (cada 0,5 s)
-        t_hist = t_bajon = t_cambio = 0.0
+        t_hist = t_bajon = t_cambio = t_nivel = 0.0
         armado = True
         n = BLOQUE * 2
         while True:
@@ -137,6 +138,10 @@ class Oido:
             largo_b += 0.0006 * (eb - largo_b)
             lento_t += 0.006 * (et - lento_t)
             self.nivel = min(1.0, (lento_t ** 0.5) * 4)
+            # ---- nivel para los vúmetros de la pared (~15 veces por segundo) ----
+            if ahora - t_nivel > 0.066:
+                t_nivel = ahora
+                self._nivel_vu(rapido_b, largo_b)
             # ---- pegada: los graves saltan por encima de su media corta ----
             if armado and rapido_b > 2.2 * lento_b and rapido_b > 0.15 * largo_b and eb > 1e-5 \
                     and ahora - self.ultima_pegada > 0.22:
@@ -179,6 +184,21 @@ class Oido:
                 r.tap()
         except Exception:
             pass
+
+    def _nivel_vu(self, rapido_b, largo_b):
+        """Con la pared en vúmetro y el oído encendido, la altura sale de los graves de verdad."""
+        try:
+            mp = self.d.mando._val('mp')
+        except Exception:
+            return
+        vu = mp == 1 or 7 <= mp <= 19
+        if self.activo and vu and largo_b > 1e-6:
+            n = max(1, min(255, int(255 * (rapido_b / (largo_b * 2.5)) ** 0.5)))
+        else:
+            n = 0
+        if n or self._nivel_enviado:
+            self.d.cola.pedir('U', f'U {n}')
+        self._nivel_enviado = n
 
     def _cambio(self, estado):
         self.estado = estado
