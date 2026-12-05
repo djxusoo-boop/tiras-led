@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tiras LED">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="icon" type="image/png" href="icono.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Tiras LED</title>
+<style>
+:root {
+  --bg: #0a0d13;
+  --panel: #131823;
+  --panel2: #1b2131;
+  --linea: #252d3f;
+  --txt: #e9edf5;
+  --txt2: #9aa5b8;
+  --txt3: #6b778d;
+  --acento: #3d7bff;
+  --acento-suave: rgba(61, 123, 255, .15);
+  --ok: #33d69f;
+  --mal: #ff6b6b;
+  --aviso: #ffb547;
+  --r: 16px;
+  --nav: 62px;
+  --cab: 58px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--txt); }
+body {
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 20px);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.envoltura { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+.oculto { display: none !important; }
+
+/* ---------- cabecera ---------- */
+.cab {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(10, 13, 19, .86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--linea); padding-top: env(safe-area-inset-top);
+}
+.cab .envoltura { display: flex; align-items: center; gap: 12px; height: var(--cab); }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; flex: 1; min-width: 0; }
+.marca img { width: 30px; height: 30px; border-radius: 8px; }
+.conexion { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--txt2); white-space: nowrap; }
+.conexion .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--txt3); }
+.conexion.ok .punto { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.conexion.mal .punto { background: var(--mal); }
+.power {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linea); background: var(--panel2);
+  display: grid; place-items: center; color: var(--txt2); transition: .2s;
+}
+.power.on { background: var(--acento); border-color: var(--acento); color: #fff; box-shadow: 0 0 20px rgba(61, 123, 255, .55); }
+
+/* ---------- tarjetas y textos ---------- */
+.tarjeta { background: var(--panel); border: 1px solid var(--linea); border-radius: var(--r); padding: 16px; }
+.seccion { margin: 22px 0; }
+.seccion > h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--txt2); margin: 0 0 10px 4px; font-weight: 650; }
+.ayuda { color: var(--txt2); font-size: 13px; margin: 8px 2px 0; }
+.ayuda b { color: var(--txt); font-weight: 600; }
+.fila { display: flex; align-items: center; gap: 12px; }
+.fila > .crece { flex: 1; min-width: 0; }
+.sep { height: 1px; background: var(--linea); margin: 14px -16px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border-radius: 12px; border: 1px solid var(--linea); background: var(--panel2); font-weight: 600; white-space: nowrap;
+}
+.btn:active { transform: scale(.97); }
+.btn.primario { background: var(--acento); border-color: var(--acento); color: #fff; }
+.btn.peligro { color: var(--mal); }
+.btn.peq { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
+.btn svg.i { width: 18px; height: 18px; }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- avisos ---------- */
+.aviso {
+  margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 14px;
+  background: rgba(255, 107, 107, .1); border: 1px solid rgba(255, 107, 107, .35); color: #ffd6d6;
+}
+.banner {
+  margin: 12px 0 0; padding: 10px 10px 10px 14px; border-radius: 12px; font-size: 14px; display: flex; align-items: center; gap: 10px;
+  background: rgba(255, 181, 71, .1); border: 1px solid rgba(255, 181, 71, .4); color: #ffe2b3;
+}
+.banner span { flex: 1; }
+
+/* ---------- ahora ---------- */
+.ahora { margin-top: 14px; position: relative; overflow: hidden; }
+.ahora::before {
+  content: ''; position: absolute; inset: -40% -10% auto auto; width: 70%; height: 140%;
+  background: radial-gradient(closest-side, var(--brillo, rgba(61, 123, 255, .22)), transparent); pointer-events: none;
+}
+.ahora .eti { font-size: 11.5px; letter-spacing: .09em; color: var(--txt2); font-weight: 650; }
+.ahora-nombre { font-size: 26px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; margin: 2px 0 3px; }
+.ahora-sub { color: var(--txt2); font-size: 14px; min-height: 20px; }
+.ahora-pie { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.paleta { display: flex; gap: 5px; flex: none; }
+.paleta i { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 10px -1px var(--c), inset 0 0 0 1px rgba(255, 255, 255, .15); background: var(--c); }
+.progreso { flex: 1; height: 6px; background: #252c3d; border-radius: 99px; overflow: hidden; }
+.progreso div { height: 100%; width: 0; background: var(--acento); border-radius: 99px; transition: width 1s linear; }
+.tiempo { font-size: 12.5px; color: var(--txt2); font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+
+/* ---------- pestañas ---------- */
+.nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: rgba(13, 17, 25, .92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--linea); padding-bottom: env(safe-area-inset-bottom);
+}
+.nav .envoltura { display: grid; grid-template-columns: repeat(5, 1fr); height: var(--nav); padding: 0 6px; }
+.nav button {
+  background: none; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--txt3);
+}
+.nav button.activa { color: var(--acento); }
+@media (min-width: 760px) {
+  body { padding-bottom: 48px; }
+  .nav { position: sticky; top: calc(var(--cab) + env(safe-area-inset-top)); bottom: auto; border-top: 0; border-bottom: 1px solid var(--linea); margin-top: 16px; }
+  .nav .envoltura { display: flex; gap: 6px; height: 54px; align-items: center; padding: 0 16px; }
+  .nav button { flex-direction: row; gap: 8px; font-size: 14.5px; padding: 8px 14px; border-radius: 10px; }
+  .nav button.activa { background: var(--acento-suave); }
+}
+.pagina { display: none; }
+.pagina.activa { display: block; animation: entra .18s ease-out; }
+@keyframes entra { from { opacity: 0; transform: translateY(4px); } }
+.desconectado .pagina, .desconectado .ahora-pie, .desconectado #btnSiguiente { opacity: .45; pointer-events: none; }
+
+/* ---------- controles ---------- */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--panel2); border: 1px solid var(--linea); border-radius: 13px; padding: 4px; gap: 4px; }
+.seg button { border: 0; background: none; min-height: 38px; padding: 0 8px; border-radius: 9px; color: var(--txt2); font-weight: 600; font-size: 14px; }
+.seg button.sel { background: var(--acento); color: #fff; box-shadow: 0 2px 10px rgba(61, 123, 255, .35); }
+
+.control + .control { margin-top: 18px; }
+.control-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.control-cab span { font-weight: 600; }
+.control-cab b { font-weight: 600; color: var(--acento); font-variant-numeric: tabular-nums; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; margin: 0; --p: 50%; }
+input[type=range]:focus { outline: none; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--acento) var(--p), #2c3447 var(--p)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; margin-top: -10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); border: 0; }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 99px; background: #2c3447; }
+input[type=range]::-moz-range-progress { height: 6px; border-radius: 99px; background: var(--acento); }
+input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 0; }
+input[type=range]:disabled { opacity: .35; }
+
+.sw { position: relative; width: 48px; height: 30px; flex: none; display: inline-block; }
+.sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.sw span { position: absolute; inset: 0; background: #2c3447; border-radius: 99px; transition: .2s; }
+.sw span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.sw input:checked + span { background: var(--acento); }
+.sw input:checked + span::after { transform: translateX(18px); }
+
+.paso { display: inline-flex; align-items: center; background: var(--panel2); border: 1px solid var(--linea); border-radius: 12px; }
+.paso button { width: 44px; height: 42px; border: 0; background: none; font-size: 20px; color: var(--txt); }
+.paso input { width: 58px; text-align: center; border: 0; background: none; font-weight: 700; font-size: 17px; padding: 0; -moz-appearance: textfield; }
+.paso input::-webkit-outer-spin-button, .paso input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.paso input:focus { outline: none; }
+select {
+  background: var(--panel2); border: 1px solid var(--linea); border-radius: 10px; min-height: 40px; padding: 0 30px 0 12px;
+  -webkit-appearance: none; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--txt2) 50%), linear-gradient(135deg, var(--txt2) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 17px, calc(100% - 11px) 17px; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--linea); background: var(--panel2); border-radius: 99px; min-height: 36px; padding: 0 13px; font-size: 13.5px; font-weight: 600; color: var(--txt2); display: inline-flex; align-items: center; gap: 7px; }
+.chip.sel { border-color: var(--acento); color: #fff; background: var(--acento-suave); }
+.chip .mini { display: inline-flex; gap: 2px; }
+.chip .mini i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+
+/* ---------- efectos ---------- */
+.cat-cab { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 4px 10px; }
+.cat-cab h3 { margin: 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--txt2); font-weight: 650; }
+.cat-cab small { color: var(--txt3); font-size: 12.5px; }
+.lista { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .lista { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ef { min-width: 0; display: flex; align-items: center; background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; min-height: 66px; transition: border-color .2s, box-shadow .2s; }
+.ef.actual { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento), 0 0 24px -4px rgba(61, 123, 255, .35); }
+.ef.fuera .ef-txt, .ef.fuera .ef-ico { opacity: .4; }
+.ef-play { flex: 1; display: flex; align-items: center; gap: 12px; background: none; border: 0; text-align: left; padding: 10px 4px 10px 12px; min-width: 0; }
+.ef-ico { width: 38px; height: 38px; border-radius: 11px; background: var(--panel2); display: grid; place-items: center; flex: none; color: var(--txt2); }
+.ef-ico svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+.ef.actual .ef-ico { background: var(--acento); color: #fff; }
+.ef-txt { min-width: 0; }
+.ef-txt b { display: block; font-weight: 650; }
+.ef-txt small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--txt2); font-size: 12.5px; line-height: 1.35; }
+.ef-txt em { font-style: normal; color: var(--acento); }
+.ef .sw { margin: 0 4px; }
+.ef-cfg { width: 44px; height: 44px; border: 0; background: none; color: var(--txt2); border-radius: 10px; display: grid; place-items: center; margin-right: 6px; flex: none; }
+.ef-cfg:hover, .ef-cfg:active { background: var(--panel2); color: var(--txt); }
+.ondas { display: flex; gap: 3px; align-items: flex-end; height: 16px; }
+.ondas i { width: 3px; height: 6px; background: #fff; border-radius: 2px; animation: onda .9s ease-in-out infinite; }
+.ondas i:nth-child(2) { animation-delay: -.3s; }
+.ondas i:nth-child(3) { animation-delay: -.6s; }
+@keyframes onda { 0%, 100% { height: 4px; } 50% { height: 16px; } }
+
+/* ---------- colores ---------- */
+.temas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 560px) { .temas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 760px) { .temas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tema { background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; padding: 10px; text-align: left; }
+.tema.sel { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+.franjas { display: flex; height: 38px; border-radius: 9px; overflow: hidden; margin-bottom: 9px; }
+.franjas i { flex: 1; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 100%, #fff 18%), var(--c)); }
+.tema b { font-weight: 650; font-size: 14px; display: block; }
+.tema small { display: block; color: var(--txt2); font-size: 12px; line-height: 1.3; }
+.huecos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hueco { background: var(--panel2); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--txt2); font-weight: 600; }
+.hueco i { width: 38px; height: 38px; border-radius: 50%; background: var(--c); box-shadow: 0 0 14px -2px var(--c), inset 0 0 0 1px rgba(255, 255, 255, .2); }
+.hueco.sel { border-color: var(--acento); color: #fff; box-shadow: inset 0 0 0 1px var(--acento); }
+.muestras { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 14px; }
+.muestra { background: none; border: 1px solid transparent; border-radius: 12px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; color: var(--txt2); }
+.muestra i { width: 30px; height: 30px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+.muestra.sel { border-color: var(--acento); color: #fff; }
+.muestra.otro { position: relative; }
+.muestra.otro i { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+.muestra.otro input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+/* ---------- tiras ---------- */
+.dibujo { background: #0d111a; border: 1px solid var(--linea); border-radius: 14px; padding: 6px; }
+.dibujo svg { display: block; width: 100%; height: auto; max-height: 340px; }
+.ajuste { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ajuste > div:first-child { min-width: 0; }
+.ajuste .nombre { font-weight: 600; }
+.ajuste .det { color: var(--txt2); font-size: 13px; }
+.cable { display: grid; gap: 8px; }
+.cable-fila { display: flex; align-items: center; gap: 10px; background: var(--panel2); border: 1px solid var(--linea); border-radius: 12px; padding: 8px 8px 8px 10px; flex-wrap: wrap; }
+.num { width: 28px; height: 28px; border-radius: 50%; background: var(--acento); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; flex: none; }
+.cable-fila .crece { font-weight: 600; font-size: 14px; }
+.cable-fila .crece small { display: block; color: var(--txt2); font-weight: 400; font-size: 12px; }
+.sentido { min-width: 118px; }
+.pruebas { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 560px) { .pruebas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.prueba { display: flex; gap: 12px; text-align: left; background: var(--panel2); border: 1px solid var(--linea); border-radius: 12px; padding: 12px; align-items: flex-start; }
+.prueba.sel { border-color: var(--aviso); box-shadow: inset 0 0 0 1px var(--aviso); }
+.prueba b { display: block; font-weight: 650; }
+.prueba small { display: block; color: var(--txt2); font-size: 12.5px; margin-top: 2px; }
+.prueba .num { background: #2c3447; }
+.prueba.sel .num { background: var(--aviso); color: #1a1205; }
+.vistos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+
+/* ---------- ajustes ---------- */
+.urls a { display: block; color: var(--acento); font-weight: 600; font-size: 16px; text-decoration: none; padding: 6px 0; word-break: break-all; }
+.info { color: var(--txt3); font-size: 12.5px; margin-top: 10px; }
+.consumo-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.consumo-cab small { color: var(--txt2); font-size: 12px; display: block; }
+.consumo-cab b { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.estado-lim { font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: var(--panel2); color: var(--txt2); white-space: nowrap; }
+.estado-lim:empty { display: none; }
+.estado-lim.ok { color: var(--ok); background: rgba(51, 214, 159, .12); }
+.estado-lim.recorta { color: var(--aviso); background: rgba(255, 181, 71, .14); }
+.barra-consumo { position: relative; height: 12px; border-radius: 99px; background: var(--panel2); margin-top: 12px; }
+.barra-consumo i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; transition: width .5s; }
+.barra-consumo .pedido { width: var(--pedido, 0); background: repeating-linear-gradient(45deg, rgba(255, 181, 71, .45) 0 4px, transparent 4px 8px); }
+.barra-consumo .real { width: var(--real, 0); background: linear-gradient(90deg, var(--ok), #8be04f 60%, var(--aviso)); }
+.barra-consumo .tope { position: absolute; top: -4px; bottom: -4px; left: var(--tope, 0); width: 3px; margin-left: -1px; border-radius: 2px; background: var(--mal); display: none; }
+.barra-consumo.con-tope .tope { display: block; }
+.consumo-pie { display: flex; justify-content: space-between; color: var(--txt3); font-size: 11px; margin-top: 5px; }
+
+/* ---------- hoja inferior ---------- */
+.velo { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.velo.abierto { opacity: 1; pointer-events: auto; }
+.hoja {
+  background: var(--panel); width: 100%; max-width: 580px; max-height: 90vh; overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--linea); border-radius: 22px 22px 0 0; padding: 8px 18px calc(20px + env(safe-area-inset-bottom));
+  transform: translateY(40px); transition: transform .22s ease-out;
+}
+.velo.abierto .hoja { transform: none; }
+.asa { width: 40px; height: 5px; border-radius: 99px; background: #343d52; margin: 4px auto 12px; }
+.hoja-cab { display: flex; align-items: flex-start; gap: 12px; }
+.hoja-cab h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+.hoja-cab p { margin: 4px 0 0; color: var(--txt2); font-size: 14px; }
+.cerrar { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--panel2); color: var(--txt2); display: grid; place-items: center; flex: none; }
+.bloque { margin-top: 18px; }
+.bloque > .titulo { font-weight: 650; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.bloque > .titulo b { color: var(--acento); font-weight: 600; font-size: 14px; }
+@media (min-width: 760px) { .velo { align-items: center; } .hoja { border-radius: 22px; } }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 14px); z-index: 60; max-width: min(92vw, 520px);
+  transform: translate(-50%, 16px); opacity: 0; transition: .22s; pointer-events: none;
+  background: #222a3b; border: 1px solid var(--linea); padding: 10px 16px; border-radius: 12px; font-size: 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, .4);
+}
+.toast.ver { opacity: 1; transform: translate(-50%, 0); }
+.toast.mal { border-color: rgba(255, 107, 107, .6); color: #ffd6d6; }
+@media (min-width: 760px) { .toast { bottom: 28px; } }
+/* ---------- zonas ---------- */
+.zonas { display: grid; gap: 10px; }
+.zona { border: 1px solid var(--linea); border-radius: 12px; padding: 10px; background: rgba(27, 33, 49, .45); min-width: 0; }
+.zona-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.zona-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--zc); box-shadow: 0 0 8px var(--zc); flex: none; }
+.zona-nombre { flex: 1; min-width: 0; background: var(--panel2); border: 1px solid var(--linea); border-radius: 9px; min-height: 36px; padding: 0 10px; font-weight: 600; font-size: 14px; }
+.zona-nombre:focus { outline: none; border-color: var(--acento); }
+.zona-cuenta { color: var(--txt2); font-size: 12px; flex: none; white-space: nowrap; }
+.zona-tiras { display: grid; gap: 6px; }
+.zona-vacia { border: 1px dashed var(--linea); border-radius: 10px; padding: 12px; text-align: center; color: var(--txt3); font-size: 13px; }
+.zona-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--panel2); border: 1px solid var(--linea); border-radius: 10px; padding: 8px; min-width: 0; }
+.zona-fila .crece { flex: 1; min-width: 110px; }
+.zona-fila .crece b { font-weight: 600; font-size: 14px; display: block; }
+.zona-fila .crece small { color: var(--txt2); font-size: 12px; display: block; }
+.zona-ctrl { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.zona-mover { display: inline-flex; gap: 4px; flex: none; }
+.zona-mover button { width: 34px; min-height: 34px; padding: 0; }
+.zona-ctrl select { flex: 1; min-width: 0; font-size: 13px; }
+.zona-ctrl .sentido { min-width: 0; padding: 0 9px; flex: none; }
+.modos-zona { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 560px) { .modos-zona { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.modo-zona { text-align: left; background: var(--panel2); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; color: var(--txt); min-width: 0; }
+.modo-zona b { font-weight: 650; font-size: 14px; display: block; }
+.modo-zona small { color: var(--txt2); font-size: 12.5px; line-height: 1.3; display: block; margin-top: 2px; }
+.modo-zona.sel { border-color: var(--acento); background: var(--acento-suave); box-shadow: inset 0 0 0 1px var(--acento); }
+.modo-zona:disabled { opacity: .45; }
+.chip:disabled { opacity: .4; }
+/* ---------- directo ---------- */
+.seg.bancos { display: flex; flex-wrap: wrap; }          /* 5 bancos: en el móvil, en dos filas */
+.seg.bancos button { flex: 1 1 auto; padding: 0 8px; font-size: 13px; white-space: nowrap; }
+.seg.bancos button i { font-style: normal; opacity: .6; margin-right: 3px; }
+.pad.proxima { outline: 2px dashed var(--c); outline-offset: -5px; }
+.pads.fx .pad { min-height: 62px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.pad .tipo { position: absolute; right: 8px; top: 5px; font-size: 10px; color: var(--txt3); font-weight: 600; }
+.pad.pulsado { transform: scale(.97); border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c), 0 0 22px -4px var(--c); }
+.pad.flash::after { content: '⚡'; position: absolute; left: 21px; top: 3px; font-size: 10px; line-height: 1; }
+.pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pad {
+  position: relative; min-height: 74px; border-radius: 14px; border: 1px solid var(--linea); padding: 22px 7px 8px; text-align: left;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 32%, var(--panel2)), var(--panel) 80%);
+  display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; min-width: 0; transition: box-shadow .2s, border-color .2s;
+  container-type: inline-size;
+}
+.pad::before { content: ''; position: absolute; left: 9px; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.pad b { font-size: clamp(11px, 3.3vw, 13px); font-size: clamp(9.5px, calc(100cqw / (var(--largo, 7) * .7)), var(--fs-max, 13px));
+  letter-spacing: -.015em; font-weight: 700; line-height: 1.15;
+  overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.pad .n { position: absolute; right: 8px; top: 5px; font-size: 11px; color: var(--txt3); font-weight: 700; }
+.pad.activa { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c), 0 0 22px -4px var(--c); }
+.pad.vacia { background: none; border-style: dashed; color: var(--txt3); }
+.pad.vacia::before { display: none; }
+.pad:active { transform: scale(.97); }
+.pads.modo-guardar .pad { outline: 2px dashed var(--aviso); outline-offset: -5px; }
+.pads.modo-asignar .pad { outline: 2px dashed var(--acento); outline-offset: -5px; }
+/* hoja de Asignar: las escenas de un banco, para elegir la de un botón */
+#asigPads .pad { min-height: 60px; }
+#asigPads .pad.elegida { border-color: var(--acento); box-shadow: inset 0 0 0 2px var(--acento), 0 0 18px -4px var(--acento); }
+#asigPads .pad.aqui { outline: 2px dashed var(--txt2); outline-offset: -5px; }
+#asigPads .pad:disabled { opacity: .45; }
+@media (min-width: 560px) { .pad { min-height: 84px; --fs-max: 15px; } }
+.mantener { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.mantener .btn { min-height: 52px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.mantener .btn.pulsado { background: var(--mal); border-color: var(--mal); color: #fff; }
+/* faders de Directo: los mismos que los de la K1 */
+.faders { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.fader { background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; padding: 8px 2px; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; outline: none; user-select: none; -webkit-user-select: none; }
+.fader:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave); }
+.fader .valor { font-size: 13px; font-weight: 700; text-align: center; line-height: 1.15; min-height: 2.3em; padding: 0 2px;
+  display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.fader .nombre { font-size: 11.5px; font-weight: 650; color: var(--txt2); text-transform: uppercase; letter-spacing: .05em; }
+.fader .pista { position: relative; width: 100%; height: 170px; touch-action: pan-y; cursor: pointer; --v: 0; }
+.fader .pista::before { content: ''; position: absolute; left: 50%; top: 14px; bottom: 14px; width: 6px; margin-left: -3px; border-radius: 3px; background: #262e40; }
+.fader .relleno { position: absolute; left: 50%; bottom: 14px; width: 6px; margin-left: -3px; border-radius: 3px;
+  background: var(--fc); box-shadow: 0 0 10px -1px var(--fc); height: calc((100% - 28px) * var(--v)); }
+.fader .marca { position: absolute; left: 50%; top: 50%; width: 32px; height: 2px; margin: -1px 0 0 -16px; background: var(--txt3); }
+.fader .tapa { position: absolute; left: 50%; bottom: calc(14px + (100% - 28px) * var(--v)); width: 46px; height: 28px; margin: 0 0 -14px -23px;
+  border-radius: 8px; background: linear-gradient(#f1f4fa, #aeb8ca); box-shadow: 0 3px 8px rgba(0, 0, 0, .55); touch-action: none; cursor: grab; }
+.fader .tapa::after { content: ''; position: absolute; left: 7px; right: 7px; top: 13px; height: 2px; border-radius: 1px; background: #2a3142; }
+.fader.mueve .tapa { cursor: grabbing; background: linear-gradient(#fff, #c9d2e2); }
+.fader.mueve { border-color: var(--fc); }
+.ritmo-cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bpm { font-size: 38px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+.bpm small { font-size: 14px; color: var(--txt2); font-weight: 600; margin-left: 5px; letter-spacing: 0; }
+.fuente { font-size: 12.5px; font-weight: 650; padding: 5px 10px; border-radius: 99px; background: var(--panel2); color: var(--txt2); white-space: nowrap; }
+.fuente.midi, .fuente.link { color: var(--ok); background: rgba(51, 214, 159, .12); }
+.fuente.tap, .fuente.manual { color: var(--aviso); background: rgba(255, 181, 71, .14); }
+.golpes { display: flex; gap: 8px; margin-left: auto; }
+.golpes i { width: 15px; height: 15px; border-radius: 50%; background: #2c3447; }
+.golpes i.on { background: var(--acento); box-shadow: 0 0 12px var(--acento); }
+.golpes i.on.uno { background: var(--mal); box-shadow: 0 0 12px var(--mal); }
+.botones-ritmo { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+.botones-ritmo .btn { padding: 0 8px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.btn.tap { min-height: 56px; font-size: 18px; letter-spacing: .06em; }
+.btn:disabled { opacity: .4; }
+.k1 { background: #0d111a; border: 1px solid var(--linea); border-radius: 16px; padding: 10px; display: grid; gap: 6px; max-width: 440px; margin: 14px auto 0; }
+.k1-fila { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.k1-hueco { height: 4px; }
+.k1c {
+  background: var(--panel2); border: 1px solid var(--linea); border-radius: 9px; min-height: 40px; padding: 4px 2px; min-width: 0;
+  font-size: 10.5px; font-weight: 600; color: var(--txt2); line-height: 1.15; overflow-wrap: anywhere;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: border-color .15s, box-shadow .15s;
+}
+.k1c::before { content: ''; flex: none; border: 2px solid #3a445b; background: #20283a; }
+.k1c.enc::before { width: 18px; height: 18px; border-radius: 50%; }
+.k1c.pot::before { width: 13px; height: 13px; border-radius: 50%; }
+.k1c.fad { min-height: 62px; }
+.k1c.fad::before { width: 7px; height: 24px; border-radius: 3px; }
+.k1c.bot::before { width: 14px; height: 7px; border-radius: 3px; }
+.k1c.mat { min-height: 42px; background: color-mix(in srgb, var(--c, #1b2131) 28%, var(--panel2)); }
+.k1c.mat::before { display: none; }
+.k1c.libre { color: var(--txt3); font-weight: 500; }
+.k1c.toca { border-color: var(--ok); box-shadow: 0 0 12px -2px var(--ok); color: #fff; }
+.mapa-lista { display: grid; gap: 6px; margin-top: 10px; }
+.mapa-grupo { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--txt3); font-weight: 650; margin: 8px 4px 0; }
+.mapa-fila { display: flex; align-items: center; gap: 8px; background: var(--panel2); border: 1px solid var(--linea); border-radius: 10px; padding: 6px 6px 6px 12px; }
+.mapa-fila .crece { flex: 1; min-width: 0; }
+.mapa-fila b { font-weight: 600; font-size: 14px; display: block; }
+.mapa-fila small { color: var(--txt2); font-size: 12px; display: block; }
+.mapa-fila.aprende { border-color: var(--aviso); box-shadow: inset 0 0 0 1px var(--aviso); }
+details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 600; font-size: 14px; padding: 6px 2px; }
+.aviso.amarillo { background: rgba(255, 181, 71, .1); border-color: rgba(255, 181, 71, .4); color: #ffe2b3; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></symbol>
+  <symbol id="i-sig" viewBox="0 0 24 24"><path d="M6 5.5l9 6.5-9 6.5z"/><path d="M18.5 5.5v13"/></symbol>
+  <symbol id="i-efectos" viewBox="0 0 24 24"><path d="M11 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></symbol>
+  <symbol id="i-colores" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1.3 0 2-.9 2-1.9 0-1.2-1-1.6-1-2.7 0-1 .8-1.6 1.9-1.6H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/></symbol>
+  <symbol id="i-tiras" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 4v16M20 4v16"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l12 7.5-12 7.5z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-directo" viewBox="0 0 24 24"><path d="M2.5 12h4l2.5-6.5 4.5 13 2.6-6.5h5.4"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+</svg>
+
+<header class="cab">
+  <div class="envoltura">
+    <div class="marca"><img src="icono.png" alt=""> Tiras LED</div>
+    <div class="conexion" id="conexion"><span class="punto"></span><span id="txtConexion">Conectando…</span></div>
+    <button class="power" id="btnPower" aria-label="Encender o apagar las tiras" title="Encender / apagar"><svg class="i"><use href="#i-power"/></svg></button>
+  </div>
+</header>
+
+<div class="envoltura" id="raiz">
+  <div class="aviso oculto" id="aviso"></div>
+
+  <section class="ahora tarjeta" id="ahora">
+    <div class="fila">
+      <div class="crece">
+        <div class="eti">AHORA</div>
+        <div class="ahora-nombre" id="ahoraNombre">—</div>
+        <div class="ahora-sub" id="ahoraSub"></div>
+      </div>
+      <button class="btn primario" id="btnSiguiente"><svg class="i"><use href="#i-sig"/></svg>Siguiente</button>
+    </div>
+    <div class="ahora-pie">
+      <div class="paleta" id="ahoraPal"></div>
+      <div class="progreso"><div id="ahoraBarra"></div></div>
+      <div class="tiempo" id="ahoraTiempo"></div>
+    </div>
+  </section>
+
+  <div class="banner oculto" id="bannerPrueba">
+    <span>Prueba en marcha: <b id="txtPrueba"></b></span>
+    <button class="btn peq" id="btnPararPrueba"><svg class="i"><use href="#i-stop"/></svg>Parar</button>
+  </div>
+</div>
+
+<nav class="nav" aria-label="Secciones">
+  <div class="envoltura">
+    <button data-p="directo"><svg class="i"><use href="#i-directo"/></svg>Directo</button>
+    <button data-p="efectos" class="activa"><svg class="i"><use href="#i-efectos"/></svg>Efectos</button>
+    <button data-p="colores"><svg class="i"><use href="#i-colores"/></svg>Colores</button>
+    <button data-p="tiras"><svg class="i"><use href="#i-tiras"/></svg>Tiras</button>
+    <button data-p="ajustes"><svg class="i"><use href="#i-ajustes"/></svg>Ajustes</button>
+  </div>
+</nav>
+
+<main class="envoltura" id="principal">
+
+  <!-- ===================== DIRECTO ===================== -->
+  <section class="pagina" id="p-directo">
+    <div class="seccion">
+      <div class="cat-cab"><h3>Escenas</h3><small id="escAyuda">Toca una para ponerla</small></div>
+      <div class="seg" id="segEsc" style="margin-bottom:10px">
+        <button data-v="poner" class="sel">Poner</button><button data-v="asignar">Asignar</button><button data-v="guardar">Guardar aquí</button>
+      </div>
+      <div class="banner oculto" id="bannerLim" style="margin:0 0 10px">
+        <span>Sin límite de corriente: las escenas con blanco y estrobo pueden pedir más de lo que da tu fuente.</span>
+        <button class="btn peq" id="btnLim25">Poner 25 A</button>
+      </div>
+      <div class="seg bancos" id="segBanco" style="margin-bottom:10px"></div>
+      <div class="pads" id="pads"></div>
+      <div class="mantener">
+        <button class="btn" id="btnApagon">Apagón</button>
+        <button class="btn" id="btnEstrobo">Estrobo</button>
+      </div>
+      <div class="faders" id="faders"></div>
+      <p class="ayuda">Cada escena pone de golpe efectos, colores, zonas, velocidad, ritmo y ráfagas de estrobo. Hay 5 bancos de 16 (el E, Pared y techo, es para tiras en L): cambia de banco arriba (o con el encoder de abajo a la izquierda de la K1). Las que llevan ⚡ traen estrobo. Apagón y Estrobo funcionan mientras los mantienes pulsados.</p>
+      <p class="ayuda"><b>Asignar</b>: toca un botón y elige la escena que quieres en él, de cualquier banco (con «Ver ahora» la ves antes de ponerla). Ahí también le cambias el nombre, lo dejas vacío o vuelves a la de fábrica. En la K1: pon la escena que te guste, cambia de banco con el encoder de abajo a la izquierda, mantén LAYER y pulsa el botón.</p>
+      <p class="ayuda">Los faders son los mismos que los de la K1, en el mismo orden: <b>brillo</b>, <b>velocidad</b> (en la raya del centro, la normal; dos toques y vuelve ahí), <b>pulso</b> (cuánto late la luz con cada golpe) y <b>estrobo</b> a ritmo (abajo, nada; cuanto más arriba, más a menudo; arriba del todo, siempre). Arrastra la tapa o toca donde quieras ponerlo.</p>
+      <div class="cat-cab"><h3>Escenas a tiempo</h3><small id="atiempoInfo">en el siguiente golpe</small></div>
+      <div class="chips" id="chipsAtiempo"></div>
+      <p class="ayuda">Cuando eliges una escena, el cambio espera al siguiente golpe o al siguiente uno de la música (con Traktor o TAP), para que caiga en su sitio. Mientras espera lleva un borde de puntos y en la K1 parpadea; si te arrepientes, toca otra o la que está puesta. Sin música cambia al momento. En la K1: el potenciómetro de encima del botón Encender (izquierda: al momento; centro: en el golpe; derecha: en el uno).</p>
+      <div class="cat-cab"><h3>Efectos especiales</h3><small id="fxInfo">a ritmo de la música</small></div>
+      <div class="pads fx" id="padsFx"></div>
+      <p class="ayuda">Van encima de la escena y siempre en su sitio del compás (con Traktor o TAP; sin música, a 120 golpes por minuto). Rojos: suenan mientras los mantienes pulsados. Ámbar: un toque y caen solos en su sitio, antes del uno o en el uno. Violeta: subidas de 4, 8 o 16 compases que se aceleran y acaban justo en el uno; tócalas otra vez para quitarlas. Solo apagan o cortan la luz: no gastan más corriente. En la K1: pulsa EXIT y la matriz pasa a ser estos 16 efectos (EXIT otra vez: las escenas).</p>
+      <div class="cat-cab"><h3>Ráfagas de estrobo</h3><small id="estroboAyuda">las de la escena puesta</small></div>
+      <div class="chips" id="chipsEstrobo"></div>
+      <p class="ayuda">Cortes de estrobo a tiempo con la música (con Traktor o TAP; sin música, a 120 golpes por minuto). Cada escena trae las suyas y aquí las cambias en directo; «Guardar aquí» las guarda en la escena. Van de menos a más, como el fader de estrobo. En la K1: el fader de la derecha.</p>
+      <div class="cat-cab"><h3>Pared y techo</h3><small id="paredInfo"></small></div>
+      <div class="chips" id="chipsPared"></div>
+      <div class="seg" id="segSentido" style="margin-top:10px"><button data-v="0">Desde la pared</button><button data-v="1">Hacia la pared</button></div>
+      <p class="ayuda">Con las tiras en L, la pared (detrás de la cabina) puede ir por su cuenta mientras los efectos van por el techo: un vúmetro en la pared y ráfagas por el techo hacia la cabina, por ejemplo. Cada escena trae lo suyo (el banco E está hecho para esto) y aquí lo cambias en directo; «Guardar aquí» lo guarda en la escena. En la K1: el potenciómetro de encima del botón Apagón elige lo que hace la pared, y el de debajo del botón Apagón, el sentido de los efectos.</p>
+      <div class="cat-cab"><h3>Escenas solas</h3><small id="pilotoInfo">no</small></div>
+      <div class="chips" id="chipsPiloto"></div>
+      <p class="ayuda">Cada 8, 16 o 32 compases pasa sola a la siguiente escena de la misma fila, justo en el uno (con Traktor o TAP; sin música, a 120 golpes por minuto). Si eliges una escena a mano, sigue desde esa. La que viene lleva un borde de puntos y en la K1 parpadea durante el último compás. En la K1: pulsa el encoder de abajo a la derecha para ponerlas o quitarlas, o gira el potenciómetro de encima del botón Fijo.</p>
+      <div class="cat-cab"><h3>Automático</h3><small id="autoInfo"></small></div>
+      <div class="chips" id="chipsAuto"></div>
+      <p class="ayuda">Si en esos minutos nadie toca la K1 ni la app y suena música (Traktor, Link o TAP), se ponen solas las escenas solas, para que las luces sigan cambiando mientras pinchas. Si estaba puesta una de la fila 4 (subidas, drops), antes pasa a la fila 2, con groove. En cuanto tocas cualquier cosa, se quitan y lo llevas tú. Sin música no se pone.</p>
+    </div>
+
+    <div class="seccion">
+      <h2>Ritmo de la música</h2>
+      <div class="tarjeta">
+        <div class="ritmo-cab">
+          <div class="bpm" id="bpm">—</div>
+          <span class="fuente" id="fuente">Sin ritmo</span>
+          <div class="golpes" id="golpes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="botones-ritmo">
+          <button class="btn primario tap" id="btnTap">TAP</button>
+          <button class="btn" id="btnUno" title="Lo que suena ahora es el primer golpe del compás">Uno</button>
+          <button class="btn" id="btnMenos" aria-label="Medio BPM menos">−</button>
+          <button class="btn" id="btnMas" aria-label="Medio BPM más">+</button>
+        </div>
+        <div class="seg" id="segMult" style="margin-top:10px">
+          <button data-v="0.5">Medio tiempo</button><button data-v="1">Normal</button><button data-v="2">Doble</button>
+        </div>
+        <p class="ayuda" id="ayudaRitmo"></p>
+        <div class="control fila">
+          <div class="crece"><div style="font-weight:600">Seguir a Link</div><div class="ayuda" style="margin:0" id="ayudaLink"></div></div>
+          <label class="sw"><input type="checkbox" id="swLink"><span></span></label>
+        </div>
+        <div class="sep"></div>
+        <div class="control">
+          <div class="control-cab"><span>Pulso en cada golpe</span><b id="vPulso"></b></div>
+          <input type="range" id="rPulso" min="0" max="255" step="5" aria-label="Pulso en cada golpe">
+          <p class="ayuda" style="margin-top:2px">Cuánto baja el brillo entre golpe y golpe (0 = nada).</p>
+        </div>
+        <div class="control">
+          <div class="control-cab"><span>Cambiar de efecto</span><b id="vFrase"></b></div>
+          <div class="chips" id="chipsFrase"></div>
+          <p class="ayuda" style="margin-top:6px">Con música, el efecto cambia justo al empezar una frase de tantos compases.</p>
+        </div>
+        <div class="control fila">
+          <div class="crece"><div style="font-weight:600">Velocidad al ritmo</div><div class="ayuda" style="margin:0">Los efectos van más rápido cuanto más rápida es la música (a 120 BPM, la velocidad puesta).</div></div>
+          <label class="sw"><input type="checkbox" id="swVelRitmo"><span></span></label>
+        </div>
+        <div class="control">
+          <div class="control-cab"><span>Adelantar las luces</span><b id="vAjuste"></b></div>
+          <input type="range" id="rAjuste" min="-250" max="250" step="5" aria-label="Adelantar las luces">
+          <p class="ayuda" style="margin-top:2px">Si los golpes de luz llegan tarde respecto a lo que oyes, súbelo; si llegan antes, bájalo.</p>
+        </div>
+        <div class="botones" style="margin-top:12px"><button class="btn peq oculto" id="btnPararRitmo">Parar el ritmo de TAP</button></div>
+      </div>
+    </div>
+
+    <div class="seccion">
+      <h2>Mando MIDI (Xone:K1)</h2>
+      <div class="tarjeta">
+        <b id="mandoEstado">—</b>
+        <div class="ayuda" style="margin:2px 0 0" id="mandoDet"></div>
+        <div class="banner oculto" id="bannerAprende"><span id="txtAprende"></span><button class="btn peq" id="btnCancelarAprende">Cancelar</button></div>
+        <div class="k1" id="k1"></div>
+        <p class="ayuda">Toca un control del dibujo para cambiar lo que hace. Lo que muevas en la K1 se ilumina aquí. En la matriz están las escenas: mantén LAYER y pulsa un botón para guardar ahí lo que se ve (para elegir qué escena va en cada botón: arriba, Escenas, «Asignar»).</p>
+        <details class="aprender" style="margin-top:10px">
+          <summary>Otro mando MIDI: aprender</summary>
+          <p class="ayuda">Pulsa «Aprender» y mueve o pulsa el control de tu mando que quieras para eso.</p>
+          <div class="mapa-lista" id="mapaLista"></div>
+        </details>
+        <div class="botones" style="margin-top:12px"><button class="btn peq" id="btnMapaFabrica">Volver al mapa de fábrica de la K1</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== EFECTOS ===================== -->
+  <section class="pagina activa" id="p-efectos">
+    <div class="seccion">
+      <h2>Cómo van saliendo</h2>
+      <div class="seg" id="segModo">
+        <button data-v="0">Al azar</button>
+        <button data-v="1">En orden</button>
+        <button data-v="2">Fijo</button>
+      </div>
+      <p class="ayuda" id="ayudaModo"></p>
+    </div>
+    <div class="fila" style="margin-top:-4px">
+      <div class="crece ayuda" style="margin:0" id="cuentaLista"></div>
+      <button class="btn peq" id="btnTodos">Todos</button>
+      <button class="btn peq" id="btnNinguno">Ninguno</button>
+    </div>
+    <div id="listaEfectos"></div>
+  </section>
+
+  <!-- ===================== COLORES ===================== -->
+  <section class="pagina" id="p-colores">
+    <div class="seccion">
+      <h2>Colores de los efectos</h2>
+      <div class="temas" id="temas"></div>
+      <p class="ayuda">Con <b>Al azar</b>, cada efecto sale con una combinación distinta y los efectos con colores propios (Fuego, Brasas, Aurora, Olas, Tormenta, Lluvia digital, Latido y Navidad) usan los suyos. Con cualquier otra opción, todos usan esos colores.</p>
+    </div>
+    <div class="seccion">
+      <h2>Mis colores</h2>
+      <div class="tarjeta">
+        <div class="huecos" id="huecos"></div>
+        <div class="muestras" id="muestras"></div>
+        <p class="ayuda">Elige un hueco y luego un color. Los cambios se ven al momento en las tiras. El 4.º color se usa para los destellos y las cabezas de los cometas.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TIRAS ===================== -->
+  <section class="pagina" id="p-tiras">
+    <div class="seccion">
+      <h2>Cómo están puestas</h2>
+      <div class="dibujo" id="dibujo"></div>
+      <p class="ayuda">Vistas de frente, agrupadas por zona. Los números azules son el orden del cable (la 1 es la que sale del Arduino) y las flechas, por dónde entran los datos. El <b>inicio</b> es donde empiezan los efectos: el fuego sube desde ahí y las bolas botan ahí. Si las tiras hacen una L, la raya naranja es la esquina entre la pared y el techo.</p>
+    </div>
+  
+    <div class="seccion">
+      <h2>Tiras</h2>
+      <div class="tarjeta">
+        <div class="ajuste">
+          <div><div class="nombre">Número de tiras</div><div class="det">Hasta 8, empalmadas una detrás de otra</div></div>
+          <div class="paso"><button data-d="-1" data-k="nt" aria-label="Menos tiras">−</button><input id="inNt" type="number" min="1" max="8" inputmode="numeric"><button data-d="1" data-k="nt" aria-label="Más tiras">+</button></div>
+        </div>
+        <div class="sep"></div>
+        <div class="ajuste">
+          <div><div class="nombre">LED por tira</div><div class="det" id="detNl"></div></div>
+          <div class="paso"><button data-d="-1" data-k="nl" aria-label="Menos LED">−</button><input id="inNl" type="number" min="1" max="150" inputmode="numeric"><button data-d="1" data-k="nl" aria-label="Más LED">+</button></div>
+        </div>
+        <div class="chips" style="margin-top:12px" id="chipsNl"></div>
+      </div>
+    </div>
+
+    <div class="seccion">
+      <h2>Pared y techo</h2>
+      <div class="tarjeta">
+        <div class="ajuste">
+          <div><div class="nombre">LED en la pared</div><div class="det" id="detPa"></div></div>
+          <div class="paso"><button data-d="-1" data-k="pa" aria-label="Menos LED en la pared">−</button><input id="inPa" type="number" min="0" max="142" inputmode="numeric"><button data-d="1" data-k="pa" aria-label="Más LED en la pared">+</button></div>
+        </div>
+        <div class="chips" style="margin-top:12px" id="chipsPa"></div>
+        <p class="ayuda">Si las tiras hacen una L (un tramo en la pared, detrás de la cabina, y el resto por el techo), di cuántos LED de cada tira van en la pared, contando desde el <b>inicio</b>: a 30 LED por metro, 1,20 m son 36. Así la pared puede ir por su cuenta mientras los efectos van por el techo; lo que hace se elige en Directo y en cada escena. Si la pared te queda al final de las tiras, pulsa «Dar la vuelta», abajo.</p>
+        <div class="botones" style="margin-top:12px">
+          <button class="btn peq" id="btnProbarPared">Probar: pared en rojo y techo en azul</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="seccion">
+      <h2>Cómo van conectadas</h2>
+      <div class="tarjeta">
+        <div class="seg" id="segMontaje">
+          <button data-v="zig">Zigzag</button>
+          <button data-v="igual">Todas igual</button>
+        </div>
+        <p class="ayuda"><b>Zigzag</b>: el final de cada tira se empalma con el principio de la siguiente, que va al revés (cables cortos). <b>Todas igual</b>: todas empiezan por el mismo lado (cable largo de vuelta).</p>
+        <div class="botones" style="margin-top:12px">
+          <button class="btn peq" id="btnEspejo">⇆ Empieza por la derecha</button>
+          <button class="btn peq" id="btnGirar">⇅ Dar la vuelta (inicio ↔ final)</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="seccion">
+      <h2>Zonas</h2>
+      <div class="tarjeta">
+        <p class="ayuda" style="margin:0 2px 12px">Pon cada tira en la zona donde está. Las zonas se ven en el dibujo y los efectos pueden repartirse entre ellas.</p>
+        <div class="zonas" id="zonas"></div>
+        <div class="sep"></div>
+        <div class="nombre" style="font-weight:600;margin-bottom:8px">Cómo juegan las zonas</div>
+        <div class="modos-zona" id="modosZona"></div>
+        <p class="ayuda" id="ayudaZona"></p>
+        <p class="ayuda">Si al hacer la prueba <b>Identificar tiras</b> una tira sale en otro sitio, muévela con ◀ ▶ o cámbiala de zona. Si en <b>Barra recta</b> una va al revés, cambia su sentido.</p>
+      </div>
+    </div>
+  
+    <div class="seccion">
+      <h2>Pruebas</h2>
+      <div class="pruebas" id="pruebas"></div>
+    </div>
+  
+    <div class="seccion">
+      <h2>Orden de color</h2>
+      <div class="tarjeta">
+        <div class="ajuste">
+          <div><div class="nombre">Tipo de tira</div><div class="det">Casi todas son GRB (WS2812B, WS2813)</div></div>
+          <select id="selOrden" aria-label="Orden de color"></select>
+        </div>
+        <div class="sep"></div>
+        <div class="nombre" style="font-weight:600">¿Salen los colores cambiados?</div>
+        <p class="ayuda">Pon la prueba <b>Probar colores</b> y di qué ves en cada tira, desde el inicio hasta el final:</p>
+        <div class="vistos">
+          <select id="visto0" aria-label="Primer tramo"></select>
+          <select id="visto1" aria-label="Segundo tramo"></select>
+          <select id="visto2" aria-label="Tercer tramo"></select>
+          <button class="btn peq primario" id="btnCorregir">Corregir</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== AJUSTES ===================== -->
+  <section class="pagina" id="p-ajustes">
+    <div class="seccion">
+      <h2>General</h2>
+      <div class="tarjeta">
+        <div class="control">
+          <div class="control-cab"><span>Brillo</span><b id="vBrillo"></b></div>
+          <input type="range" id="rBrillo" min="1" max="255" step="1" aria-label="Brillo">
+        </div>
+        <div class="control">
+          <div class="control-cab"><span>Velocidad</span><b id="vVel"></b></div>
+          <input type="range" id="rVel" min="20" max="200" step="5" aria-label="Velocidad">
+          <p class="ayuda" style="margin-top:2px">100 % es la velocidad normal.</p>
+        </div>
+        <div class="control">
+          <div class="control-cab"><span>Tiempo de cada efecto</span><b id="vDur"></b></div>
+          <div class="seg" id="segDur"><button data-v="0">Automático</button><button data-v="1">Elegir</button></div>
+          <input type="range" id="rDur" min="3" max="120" step="1" aria-label="Segundos por efecto">
+          <p class="ayuda" style="margin-top:2px">Automático: cada efecto dura lo suyo (de 6 a 12 segundos). En cada efecto puedes poner otro tiempo con su botón de ajustes.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="seccion">
+      <h2>Corriente</h2>
+      <div class="tarjeta">
+        <div class="consumo-cab">
+          <div><small>Gasta ahora (aprox.)</small><b id="mAhora">—</b></div>
+          <span class="estado-lim" id="estadoLim"></span>
+        </div>
+        <div class="barra-consumo" id="barraConsumo"><i class="pedido"></i><i class="real"></i><span class="tope"></span></div>
+        <div class="consumo-pie"><span>0 A</span><span id="escalaMax"></span></div>
+        <div class="sep"></div>
+        <div class="control">
+          <div class="control-cab"><span>Máximo que pueden gastar</span><b id="vLim"></b></div>
+          <div class="seg" id="segLim"><button data-v="0">Sin límite</button><button data-v="1">Limitar</button></div>
+          <input type="range" id="rLim" min="1" max="40" step="1" aria-label="Amperios como máximo">
+          <p class="ayuda" id="ayudaLim" style="margin-top:2px"></p>
+        </div>
+        <p class="ayuda">Las tiras gastan más cuanto más brillo y más LED encendidos. Si un efecto se fuera a pasar del máximo, el Arduino le baja el brillo lo justo y solo mientras haga falta, así que los efectos con pocos LED encendidos no cambian. Ponlo algo por debajo de lo que da tu fuente: con una de 30 A, unos 25 A.</p>
+        <p class="ayuda">Si el final de las tiras falla, bajarlo ayuda (menos corriente, menos caída de tensión), pero lo que lo arregla es llevar +5V y GND de la fuente también al final (y al medio) de cada tira.</p>
+      </div>
+    </div>
+
+    <div class="seccion">
+      <h2>Usar desde el móvil</h2>
+      <div class="tarjeta">
+        <p class="ayuda" style="margin-top:0">Con el móvil en la misma WiFi que este ordenador, abre en Safari:</p>
+        <div class="urls" id="urls"></div>
+        <p class="ayuda">Para tenerla como una app: en Safari toca <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>. Funciona mientras la ventana del control esté abierta en el ordenador.</p>
+      </div>
+    </div>
+
+    <div class="seccion">
+      <h2>Arduino</h2>
+      <div class="tarjeta">
+        <p class="ayuda" style="margin-top:0">Todos los ajustes se guardan en el Arduino: siguen igual aunque lo desenchufes o funcione sin el ordenador.</p>
+        <div class="botones" style="margin-top:12px">
+          <button class="btn peligro" id="btnFabrica">Volver a los ajustes de fábrica</button>
+        </div>
+        <div class="info" id="info"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="velo" id="velo">
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="hojaTitulo">
+    <div class="asa"></div>
+    <div class="hoja-cab">
+      <div class="crece" style="flex:1">
+        <h2 id="hojaTitulo"></h2>
+        <p id="hojaDesc"></p>
+      </div>
+      <button class="cerrar" id="hojaCerrar" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="botones" style="margin-top:14px">
+      <button class="btn primario" id="hojaVer"><svg class="i"><use href="#i-play"/></svg>Ver ahora</button>
+    </div>
+    <div class="bloque fila">
+      <div class="crece"><div style="font-weight:650">En la lista</div><div class="ayuda" style="margin:0">Si lo quitas, no sale solo (pero puedes ponerlo tocándolo)</div></div>
+      <label class="sw"><input type="checkbox" id="hojaAct"><span></span></label>
+    </div>
+    <div class="bloque">
+      <div class="titulo">Duración <b id="hojaVDur"></b></div>
+      <div class="seg" id="hojaSegDur"><button data-v="0">Automática</button><button data-v="1">Elegir</button></div>
+      <input type="range" id="hojaDur" min="3" max="120" step="1" aria-label="Segundos de este efecto">
+    </div>
+    <div class="bloque">
+      <div class="titulo">Velocidad <b id="hojaVVel"></b></div>
+      <div class="seg" id="hojaSegVel"><button data-v="0">Como la general</button><button data-v="1">Elegir</button></div>
+      <input type="range" id="hojaVel" min="20" max="200" step="5" aria-label="Velocidad de este efecto">
+    </div>
+    <div class="bloque">
+      <div class="titulo">Colores <b id="hojaVCol"></b></div>
+      <div class="chips" id="hojaColores"></div>
+      <p class="ayuda" id="hojaPropios"></p>
+    </div>
+    <div class="botones" style="margin-top:20px">
+      <button class="btn" id="hojaReset">Quitar los ajustes de este efecto</button>
+    </div>
+  </div>
+</div>
+
+<div class="velo" id="veloK1">
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="k1Titulo">
+    <div class="asa"></div>
+    <div class="hoja-cab">
+      <div class="crece" style="flex:1"><h2 id="k1Titulo"></h2><p id="k1Desc"></p></div>
+      <button class="cerrar" id="k1Cerrar" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="k1Selects"></div>
+  </div>
+</div>
+
+<div class="velo" id="veloAsig">
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="asigTitulo">
+    <div class="asa"></div>
+    <div class="hoja-cab">
+      <div class="crece" style="flex:1"><h2 id="asigTitulo"></h2><p id="asigDesc"></p></div>
+      <button class="cerrar" id="asigCerrar" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="bloque">
+      <div class="titulo">Elige la escena para este botón</div>
+      <div class="seg bancos" id="asigBancos" style="margin-bottom:10px"></div>
+      <div class="pads" id="asigPads"></div>
+      <p class="ayuda" id="asigInfo"></p>
+      <div class="botones">
+        <button class="btn" id="asigVer"><svg class="i"><use href="#i-play"/></svg>Ver ahora</button>
+        <button class="btn primario" id="asigPoner"></button>
+      </div>
+    </div>
+    <div class="botones" style="margin-top:20px">
+      <button class="btn" id="asigNombre">Cambiar el nombre</button>
+      <button class="btn" id="asigFabrica"></button>
+      <button class="btn" id="asigVaciar">Dejarlo vacío</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+// =====================================================================
+//  Datos
+// =====================================================================
+const INFO = {
+  efBarrido: ['Barrido', 'Una franja con cabeza blanca cruza todas las tiras a la vez'],
+  efDiagonal: ['Diagonal', 'Barrido en escalera, cada tira de un color, ida y vuelta'],
+  efContrarios: ['Contrarios', 'Unas tiras van hacia delante y otras hacia atrás'],
+  efRebotes: ['Rebotes', 'Cada tira rebota de punta a punta, desfasada de la anterior'],
+  efPendulos: ['Péndulos', 'Péndulos a distinta velocidad que forman olas y dibujos'],
+  efMeteoros: ['Meteoros', 'Cabezas blancas con colas que se deshacen en chispas'],
+  efCruce: ['Cruce', 'Dos colores en sentidos contrarios que se cruzan en el centro'],
+  efSerpiente: ['Serpiente', 'Recorre todas las tiras siguiendo el cable'],
+  efBolas: ['Bolas', 'Bolas que botan con gravedad'],
+  efCarrera: ['Carrera', 'Cuenta atrás, una calle por tira, y la ganadora lo celebra'],
+  efDisparos: ['Disparos', 'Rayos rápidos y cortos en calles y sentidos al azar'],
+  efColision: ['Colisión', 'Dos cometas chocan en el centro y explotan'],
+  efPintura: ['Pintura', 'Las tiras se van pintando de un color y luego de otro'],
+  efCortina: ['Cortina', 'Se abre desde la tira central y se vuelve a cerrar'],
+  efPulsos: ['Pulsos', 'Ondas suaves que viajan en los dos sentidos'],
+  efUnaAUna: ['Una a una', 'Se enciende una tira entera tras otra, ida y vuelta'],
+  efLlenarVaciar: ['Llenar y vaciar', 'Se quedan encendidas una tras otra y luego se apagan'],
+  efCentroFuera: ['Centro hacia fuera', 'De la tira central hacia los lados'],
+  efOlaColumnas: ['Ola de columnas', 'El brillo pasa suave de tira en tira'],
+  efRelampagos: ['Relámpagos', 'Fogonazos en tiras al azar'],
+  efSirena: ['Sirena', 'Tiras pares e impares alternan dos colores'],
+  efRespiracion: ['Respiración', 'Todo se enciende y se apaga suave, cambiando de color'],
+  efLatido: ['Latido', 'Pum-pum de corazón desde la tira central'],
+  efEcualizador: ['Ecualizador', 'Barras que saltan como con música'],
+  efCarga: ['Barras de carga', 'Cada tira se llena a su ritmo y destella al completarse'],
+  efTeatro: ['Teatro', 'Lucecitas que avanzan a saltos, como en los carteles de cine'],
+  efRayas: ['Rayas', 'Rayas diagonales que avanzan, como un poste de barbería'],
+  efBandas: ['Bandas', 'Bloques de los cuatro colores que se deslizan'],
+  efPlasma: ['Plasma', 'Manchas de colores que se mueven como lava'],
+  efAurora: ['Aurora boreal', 'Ondas lentas en verdes, turquesas y violetas'],
+  efFuego: ['Fuego', 'Llamas que suben desde el inicio de cada tira'],
+  efMatrix: ['Lluvia digital', 'Gotas con cabeza blanca que caen'],
+  efBrasas: ['Brasas', 'Brillo cálido que se aviva y se apaga'],
+  efTitilar: ['Titilar', 'Cielo suave con estrellas que se encienden despacio'],
+  efPurpurina: ['Purpurina', 'Color de fondo con destellos'],
+  efOnda: ['Onda expansiva', 'Anillos que salen del centro'],
+  efGotas: ['Gotas', 'Gotas que caen y abren ondas hacia los lados'],
+  efFuegosArtificiales: ['Fuegos artificiales', 'Cohetes que suben y explotan en chispas'],
+  efBillar: ['Billar', 'Bolas que cruzan en diagonal y rebotan en los bordes'],
+  efTormenta: ['Tormenta', 'Lluvia azul y relámpagos blancos'],
+  efOlas: ['Olas del mar', 'Azules con crestas de espuma blanca'],
+  efApilar: ['Apilar', 'Bloques que se amontonan hasta llenar la tira'],
+  efNavidad: ['Navidad', 'Bloques rojos y verdes con destellos dorados'],
+  efEstrellas: ['Estrellas', 'Destellos rápidos por todas partes'],
+  efGolpes: ['Golpes', 'Todo se enciende en cada golpe y se apaga suave; el primero de cada compás va a tope en blanco'],
+  efPersecucion: ['Persecución', 'Cada golpe enciende la siguiente tira y las anteriores se apagan; cambia de sentido cada compás'],
+  efBarridoRitmo: ['Barrido al ritmo', 'Una franja brillante cruza las tiras en cada golpe, de un lado a otro'],
+  efEstroboCompas: ['Estrobo a compás', 'Fondo suave que respira, fogonazos en los golpes 2 y 4 y estrobo rápido al final de la frase'],
+  efSubida: ['Subida', 'Las tiras se llenan golpe a golpe y parpadean cada vez más rápido antes del fogonazo final'],
+  efOndasRitmo: ['Ondas al ritmo', 'En cada golpe sale una onda del centro de cada tira hacia los extremos'],
+  efVumetro: ['Vúmetro', 'Barras que saltan en cada golpe y bajan suaves, con un punto de pico que cae más despacio'],
+  efLaser: ['Láser', 'Rayos rápidos cruzan las tiras en cada golpe; en el primero disparan todas a la vez'],
+  efAlternas: ['Alternas', 'Las tiras pares e impares se encienden por turnos, con caída rápida'],
+  efCuatroTiempos: ['Cuatro tiempos', 'La tira en cuatro tramos que se encienden golpe a golpe; cada compás, otro color'],
+};
+const CATEGORIAS = [
+  ['Al ritmo de la música', ['efGolpes', 'efPersecucion', 'efBarridoRitmo', 'efEstroboCompas', 'efSubida', 'efOndasRitmo', 'efVumetro', 'efLaser', 'efAlternas', 'efCuatroTiempos']],
+  ['Barridos y cometas', ['efBarrido', 'efDiagonal', 'efContrarios', 'efRebotes', 'efPendulos', 'efMeteoros', 'efCruce', 'efSerpiente', 'efBolas', 'efCarrera', 'efDisparos', 'efColision', 'efPintura', 'efCortina', 'efPulsos']],
+  ['Tiras enteras', ['efUnaAUna', 'efLlenarVaciar', 'efCentroFuera', 'efOlaColumnas', 'efRelampagos', 'efSirena', 'efRespiracion', 'efLatido', 'efEcualizador', 'efCarga']],
+  ['Dibujos y texturas', ['efTeatro', 'efRayas', 'efBandas', 'efPlasma', 'efAurora', 'efFuego', 'efMatrix', 'efBrasas', 'efTitilar', 'efPurpurina', 'efOnda', 'efGotas', 'efFuegosArtificiales', 'efBillar', 'efTormenta', 'efOlas', 'efApilar', 'efNavidad', 'efEstrellas']],
+];
+const PROPIOS = new Set(['efLatido', 'efAurora', 'efFuego', 'efMatrix', 'efBrasas', 'efTormenta', 'efOlas', 'efNavidad']);
+
+const COL = {
+  Azul: '0000ff', Celeste: '0050ff', Cian: '00ffff', Turquesa: '00ff60', Verde: '00ff00', Lima: '70ff00', Amarillo: 'ffb000',
+  Naranja: 'ff4000', Rojo: 'ff0000', Rosa: 'ff1050', Magenta: 'ff00ff', Violeta: '7000ff', Blanco: 'ffffff', 'Cálido': 'ff9329',
+};
+const K = COL;
+const TEMAS = [null,
+  ['Hielo', [K.Azul, K.Celeste, K.Cian, K.Blanco]],
+  ['Noche', [K.Azul, K.Violeta, K.Cian, K.Blanco]],
+  ['Océano', [K.Cian, K.Azul, K.Turquesa, K.Blanco]],
+  ['Fuego', [K.Rojo, K.Naranja, K.Amarillo, K['Cálido']]],
+  ['Neón', [K.Magenta, K.Cian, K.Violeta, K.Blanco]],
+  ['Selva', [K.Verde, K.Turquesa, K.Cian, K.Blanco]],
+  ['Atardecer', [K.Naranja, K.Rosa, K.Violeta, K['Cálido']]],
+  ['Policía', [K.Rojo, K.Azul, K.Violeta, K.Blanco]],
+  ['Navidad', [K.Rojo, K.Verde, K.Amarillo, K['Cálido']]],
+  ['Dorado', [K['Cálido'], K.Amarillo, K.Naranja, K.Blanco]],
+  ['Pasión', [K.Rojo, K.Magenta, K.Rosa, K.Blanco]],
+  ['Ácido', [K.Lima, K.Verde, K.Amarillo, K.Blanco]],
+  ['Galaxia', [K.Violeta, K.Magenta, K.Azul, K.Blanco]],
+];
+const AZAR_MUESTRA = [K.Azul, K.Rojo, K.Verde, K.Magenta, K.Naranja, K.Cian, K.Violeta, K.Amarillo];
+const SOLO_AZUL = [K.Azul, K.Azul, K.Azul, K.Azul];
+const HUECOS = ['Principal', 'Segundo', 'Acento', 'Destellos'];
+const PRUEBAS = [null,
+  ['Identificar tiras', 'Cada tira de un color, con marcas blancas al inicio: 1 marca = columna 1, 2 marcas = columna 2…'],
+  ['Barra recta', 'Una barra cruza todas las tiras a la vez del inicio al final. Si en alguna va al revés, cambia su sentido.'],
+  ['Recorrido del cable', 'Un punto sigue el cable desde el Arduino: ves por dónde van los datos y si llegan a todas las tiras.'],
+  ['Probar colores', 'Rojo, verde y azul en cada tira. Si salen otros colores, corrige el orden de color (abajo).'],
+  ['Blanco (alimentación)', 'Todo en blanco a media potencia. Si el final amarillea o enrojece, ahí le falta alimentación.'],
+  ['Pared y techo', 'La pared en rojo y el techo en azul, con la esquina en blanco: así ves si los LED de la pared son los buenos.'],
+];
+const ORDENES = ['GRB', 'RGB', 'BRG', 'RBG', 'GBR', 'BGR'];
+const CANAL = {R: 'Rojo', G: 'Verde', B: 'Azul'};
+
+// =====================================================================
+//  Utilidades
+// =====================================================================
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+function h(tag, props = {}, ...hijos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v;
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+const icono = (id) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i'); s.innerHTML = `<use href="#i-${id}"/>`; return s; };
+const hex = (c) => '#' + String(c || '000000').toLowerCase();
+const NOMBRE_COLOR = Object.fromEntries(Object.entries(COL).map(([n, c]) => [c, n.toLowerCase()]));
+function nombresColores(cols) {
+  const n = [...new Set(cols.map(c => NOMBRE_COLOR[String(c).toLowerCase()] || null).filter(Boolean))];
+  return n.length ? n[0][0].toUpperCase() + n.join(', ').slice(1) : '';
+}
+const puntos = (cols, cls = 'mini') => h('span', {class: cls}, cols.map(c => h('i', {style: `--c:${hex(c)}`})));
+const nombreEf = (id) => (INFO[id] || [id.replace(/^ef/, '')])[0];
+const descEf = (id) => (INFO[id] || ['', ''])[1];
+const amperios = (ma) => (ma / 1000).toLocaleString('es-ES', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' A';
+function rangoPinta(r) { const p = (r.value - r.min) / (r.max - r.min) * 100; r.style.setProperty('--p', p + '%'); }
+
+let tToast;
+function aviso(texto, malo = false) {
+  const t = $('#toast');
+  t.textContent = texto;
+  t.classList.toggle('mal', malo);
+  t.classList.add('ver');
+  clearTimeout(tToast);
+  tToast = setTimeout(() => t.classList.remove('ver'), malo ? 4200 : 2200);
+}
+
+// El usuario está tocando un control: durante un momento no se pisa con lo que llega del Arduino
+const tocado = {};
+const tocar = (k) => { tocado[k] = Date.now(); };
+const tocando = (k) => Date.now() - (tocado[k] || 0) < 2500;
+
+// =====================================================================
+//  Comunicación con el control (control_tiras.py)
+// =====================================================================
+let R = null;          // último resumen del servidor
+let S = null;          // último estado del Arduino
+let EF = [];           // lista de efectos
+let verEf = -1;
+let servidorOk = true;
+let pedidoEf = null;   // efecto pedido que aún no ha empezado
+
+async function api(ruta, cuerpo) {
+  const op = cuerpo
+    ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo)}
+    : {cache: 'no-store'};
+  const r = await fetch(ruta, op);
+  return r.json();
+}
+
+// Órdenes con la misma clave se juntan: si llega otra mientras va una, solo se envía la última.
+const cola = {};
+function enviar(cmd, clave = cmd) {
+  if (cola[clave]) { cola[clave].sig = cmd; return; }
+  cola[clave] = {sig: null};
+  api('api/cmd', {c: cmd})
+    .then(d => { if (!d.ok) aviso(d.error || 'No se ha podido hacer', true); recibir(d); })
+    .catch(() => aviso('No hay conexión con el ordenador del control', true))
+    .finally(() => { const s = cola[clave].sig; delete cola[clave]; if (s) enviar(s, clave); });
+}
+
+async function sondear() {
+  try {
+    recibir(await api('api/estado'));
+    servidorOk = true;
+  } catch (e) {
+    servidorOk = false;
+    pintarConexion();
+  }
+  setTimeout(sondear, document.hidden ? 4000 : ($('#p-directo').classList.contains('activa') ? 500 : 1000));
+}
+
+function recibir(d) {
+  if (!d || typeof d !== 'object') return;
+  R = d;
+  if (d.estado) S = d.estado;
+  if (d.verEfectos !== undefined && d.verEfectos !== verEf) cargarEfectos(d.verEfectos);
+  pintar();
+}
+
+async function cargarEfectos(v) {
+  verEf = v;
+  try {
+    const d = await api('api/efectos');
+    if (d.efectos) { EF = d.efectos.filter(Boolean); construirEfectos(); pintar(); }
+  } catch (e) { verEf = -1; }
+}
+
+// =====================================================================
+//  Pintar el estado
+// =====================================================================
+function pintar() {
+  pintarConexion();
+  pintarDirecto();
+  if (!S) return;
+  pintarAhora();
+  pintarEfectos();
+  pintarColores();
+  pintarTiras();
+  pintarParedDirecto();
+  pintarAjustes();
+  if (hojaN != null) pintarHoja();
+}
+
+function pintarConexion() {
+  const c = $('#conexion'), t = $('#txtConexion'), av = $('#aviso');
+  const ok = servidorOk && R && R.conectado;
+  c.classList.toggle('ok', !!ok);
+  c.classList.toggle('mal', !ok);
+  t.textContent = ok ? 'Conectado' : (servidorOk ? 'Sin Arduino' : 'Sin conexión');
+  let msg = '';
+  if (!servidorOk) msg = 'No hay conexión con el ordenador del control. ¿Está abierta la ventana «Abrir control de tiras»?';
+  else if (R && !R.conectado) msg = R.error || 'Conectando con el Arduino…';
+  const amarillo = !msg && !!(R && R.avisoPrograma);
+  if (amarillo) msg = R.avisoPrograma;
+  av.textContent = msg;
+  av.classList.toggle('oculto', !msg);
+  av.classList.toggle('amarillo', amarillo);
+  document.body.classList.toggle('desconectado', !ok);
+}
+
+function nombreColores(v) {
+  if (v >= 1 && v <= 13) return TEMAS[v][0];
+  return {0: 'Al azar', 14: 'Mis colores', 15: 'Solo azul', 16: 'Al azar'}[v] || 'Al azar';
+}
+
+function pintarAhora() {
+  const ef = EF[S.e];
+  const id = ef ? ef.id : '';
+  let nombre = '—', sub = '';
+  if (S.pr) { nombre = PRUEBAS[S.pr][0]; sub = 'Prueba de tiras en marcha'; }
+  else if (!S.on) { nombre = 'Apagado'; sub = 'Toca el botón de encendido para seguir'; }
+  else if (ef) {
+    nombre = nombreEf(id);
+    let col = S.cp ? 'Sus colores' : nombreColores(S.et);
+    if (!S.cp && (S.et === 0 || S.et === 16) && TEMAS[S.tr]) col = 'Al azar: ' + TEMAS[S.tr][0];
+    sub = [col, S.m === 2 ? 'Fijo' : null, S.es !== 100 ? `velocidad ${S.es} %` : null].filter(Boolean).join(' · ');
+    if (sub && S.za != null && S.za !== 255 && S.za < 3 && new Set((S.z || []).slice(0, S.nt)).size > 1) sub += ' · en ' + nombreZona(S.za);
+  }
+  $('#ahoraNombre').textContent = nombre;
+  $('#ahoraSub').textContent = sub;
+  const pal = $('#ahoraPal');
+  const cols = (S.on || S.pr) ? (S.pal || []) : [];
+  pal.replaceChildren(...cols.map(c => h('i', {style: `--c:${hex(c)}`})));
+  $('#ahora').style.setProperty('--brillo', cols.length ? hex(cols[0]) + '38' : 'transparent');
+  const barra = $('#ahoraBarra'), tiempo = $('#ahoraTiempo');
+  if (S.on && !S.pr && S.ed && R.transcurrido != null) {
+    const resto = Math.max(0, Math.ceil(S.ed - R.transcurrido));
+    barra.style.width = Math.min(100, (R.transcurrido + 1) / S.ed * 100) + '%';
+    tiempo.textContent = resto + ' s';
+  } else { barra.style.width = '0'; tiempo.textContent = ''; }
+  $('#btnPower').classList.toggle('on', !!S.on);
+  $('#btnSiguiente').disabled = !S.on && !S.pr;
+  $('#bannerPrueba').classList.toggle('oculto', !S.pr);
+  if (S.pr) $('#txtPrueba').textContent = PRUEBAS[S.pr][0];
+  if (pedidoEf != null && S.e === pedidoEf) pedidoEf = null;
+}
+
+// ---------------- efectos ----------------
+const AYUDA_MODO = [
+  'Van saliendo todos los efectos de la lista, mezclados y sin repetir hasta acabar la ronda.',
+  'Uno detrás de otro, en el orden de la lista.',
+  'Se queda en un efecto: toca el que quieras. «Siguiente» pasa al de después.',
+];
+let filas = {};
+
+function construirEfectos() {
+  const cont = $('#listaEfectos');
+  cont.replaceChildren();
+  filas = {};
+  const porId = Object.fromEntries(EF.map(e => [e.id, e]));
+  const usados = new Set();
+  const grupos = CATEGORIAS.map(([titulo, ids]) => [titulo, ids.filter(id => porId[id])]);
+  const otros = EF.filter(e => !CATEGORIAS.some(([, ids]) => ids.includes(e.id))).map(e => e.id);
+  if (otros.length) grupos.push(['Otros', otros]);
+  for (const [titulo, ids] of grupos) {
+    if (!ids.length) continue;
+    const cuenta = h('small');
+    cont.append(h('div', {class: 'cat-cab'}, h('h3', {}, titulo), cuenta));
+    const lista = h('div', {class: 'lista'});
+    for (const id of ids) {
+      const ef = porId[id];
+      usados.add(id);
+      const ico = h('span', {class: 'ef-ico'});
+      const txt = h('span', {class: 'ef-txt'}, h('b', {}, nombreEf(id)), h('small'));
+      const chk = h('input', {type: 'checkbox', 'aria-label': 'En la lista: ' + nombreEf(id)});
+      chk.addEventListener('change', () => {
+        ef.act = chk.checked; tocar('act' + ef.n); pintarEfectos();
+        enviar(`A ${ef.n} ${chk.checked ? 1 : 0}`, 'A' + ef.n);
+      });
+      const fila = h('div', {class: 'ef'},
+        h('button', {class: 'ef-play', title: 'Poner ahora', onclick: () => ponerEfecto(ef.n)}, ico, txt),
+        h('label', {class: 'sw', title: 'En la lista'}, chk, h('span')),
+        h('button', {class: 'ef-cfg', 'aria-label': 'Ajustes de ' + nombreEf(id), title: 'Ajustes de este efecto', onclick: () => abrirHoja(ef.n)}, icono('ajustes')));
+      filas[ef.n] = {fila, ico, small: txt.querySelector('small'), chk, cuenta, ids};
+      lista.append(fila);
+    }
+    cont.append(lista);
+  }
+}
+
+function resumenAjustes(ef) {
+  const partes = [];
+  if (ef.dur) partes.push(ef.dur + ' s');
+  if (ef.tema) partes.push(nombreColores(ef.tema));
+  if (ef.vel) partes.push(ef.vel + ' %');
+  return partes;
+}
+
+function pintarEfectos() {
+  if (!S || !EF.length) return;
+  let activos = 0;
+  const cuentas = new Map();
+  for (const ef of EF) {
+    const f = filas[ef.n];
+    if (!f) continue;
+    const actual = (pedidoEf != null ? ef.n === pedidoEf : ef.n === S.e) && S.on && !S.pr;
+    f.fila.classList.toggle('actual', actual);
+    f.fila.classList.toggle('fuera', !ef.act);
+    const ico = actual ? 'ondas' : 'play';
+    if (f.ico.dataset.t !== ico) {
+      f.ico.dataset.t = ico;
+      f.ico.replaceChildren(actual ? h('span', {class: 'ondas'}, h('i'), h('i'), h('i')) : icono('play'));
+    }
+    const extra = resumenAjustes(ef);
+    f.small.replaceChildren(descEf(ef.id), ...(extra.length ? [' · ', h('em', {}, extra.join(' · '))] : []));
+    if (!tocando('act' + ef.n)) f.chk.checked = ef.act;
+    if (ef.act) activos++;
+    const c = cuentas.get(f.cuenta) || [0, 0];
+    c[0] += ef.act ? 1 : 0; c[1]++;
+    cuentas.set(f.cuenta, c);
+  }
+  for (const [nodo, [a, t]] of cuentas) nodo.textContent = `${a} de ${t} en la lista`;
+  $('#cuentaLista').textContent = activos
+    ? `${activos} de ${EF.length} efectos en la lista`
+    : 'Ninguno en la lista: salen todos';
+  $$('#segModo button').forEach(b => b.classList.toggle('sel', +b.dataset.v === S.m));
+  $('#ayudaModo').textContent = AYUDA_MODO[S.m] || '';
+}
+
+function ponerEfecto(n) {
+  pedidoEf = n;
+  enviar('E ' + n, 'E');
+  if (S && !S.on) enviar('O 1');
+  aviso('Poniendo ' + nombreEf(EF[n] ? EF[n].id : ''));
+  pintarEfectos();
+}
+
+// ---------------- hoja de ajustes de un efecto ----------------
+let hojaN = null;
+function abrirHoja(n) {
+  hojaN = n;
+  pintarHoja(true);
+  $('#velo').classList.add('abierto');
+  document.body.style.overflow = 'hidden';
+}
+function cerrarHoja() {
+  hojaN = null;
+  $('#velo').classList.remove('abierto');
+  document.body.style.overflow = '';
+}
+function pintarHoja(todo) {
+  const ef = EF[hojaN];
+  if (!ef) return;
+  $('#hojaTitulo').textContent = nombreEf(ef.id);
+  $('#hojaDesc').textContent = descEf(ef.id);
+  if (todo || !tocando('hoja')) {
+    $('#hojaAct').checked = ef.act;
+    const general = S.d || ef.seg;
+    $$('#hojaSegDur button').forEach(b => b.classList.toggle('sel', +b.dataset.v === (ef.dur ? 1 : 0)));
+    const rd = $('#hojaDur'); rd.value = ef.dur || general; rd.disabled = !ef.dur; rangoPinta(rd);
+    $('#hojaVDur').textContent = ef.dur ? ef.dur + ' s' : `Automática (${general} s)`;
+    $$('#hojaSegVel button').forEach(b => b.classList.toggle('sel', +b.dataset.v === (ef.vel ? 1 : 0)));
+    const rv = $('#hojaVel'); rv.value = ef.vel || S.s; rv.disabled = !ef.vel; rangoPinta(rv);
+    $('#hojaVVel').textContent = ef.vel ? ef.vel + ' %' : `Como la general (${S.s} %)`;
+  }
+  const opciones = [[0, 'Como el general', null], [16, 'Al azar', AZAR_MUESTRA.slice(0, 4)], [15, 'Solo azul', SOLO_AZUL], [14, 'Mis colores', S.c]]
+    .concat(TEMAS.slice(1).map((t, i) => [i + 1, t[0], t[1]]));
+  $('#hojaColores').replaceChildren(...opciones.map(([v, nom, cols]) =>
+    h('button', {class: 'chip' + (ef.tema === v ? ' sel' : ''), onclick: () => cambiarHoja({tema: v})}, cols ? puntos(cols) : null, nom)));
+  $('#hojaVCol').textContent = ef.tema ? nombreColores(ef.tema) : `Como el general (${nombreColores(S.t)})`;
+  $('#hojaPropios').textContent = PROPIOS.has(ef.id)
+    ? 'Este efecto tiene sus propios colores: los usa cuando los colores están «Al azar».' : '';
+}
+function cambiarHoja(cambios) {
+  const ef = EF[hojaN];
+  if (!ef) return;
+  Object.assign(ef, cambios);
+  tocar('hoja');
+  pintarHoja(true);
+  pintarEfectos();
+  enviar(`X ${ef.n} ${ef.dur} ${ef.tema} ${ef.vel}`, 'X' + ef.n);
+}
+
+// ---------------- colores ----------------
+let huecoSel = 0;
+let mis = null;
+function pintarColores() {
+  const temas = $('#temas');
+  const opciones = [[0, 'Al azar', 'Cada efecto, una combinación', AZAR_MUESTRA], [15, 'Solo azul', 'Todo en azul', SOLO_AZUL], [14, 'Mis colores', 'Los tuyos (abajo)', S.c]]
+    .concat(TEMAS.slice(1).map((t, i) => [i + 1, t[0], nombresColores(t[1]), t[1]]));
+  if (!temas.children.length) {
+    for (const [v] of opciones) {
+      temas.append(h('button', {class: 'tema', 'data-v': v, onclick: () => { tocar('tema'); S.t = v; pintarColores(); enviar('T ' + v, 'T'); }}));
+    }
+  }
+  for (const b of temas.children) {
+    const v = +b.dataset.v;
+    const [, nom, det, cols] = opciones.find(o => o[0] === v);
+    b.classList.toggle('sel', S.t === v);
+    b.replaceChildren(...[h('span', {class: 'franjas'}, cols.map(c => h('i', {style: `--c:${hex(c)}`}))), h('b', {}, nom), det ? h('small', {}, det) : null].filter(Boolean));
+  }
+  if (!tocando('mis') || !mis) mis = (S.c || []).map(c => c.toLowerCase());
+  $('#huecos').replaceChildren(...HUECOS.map((nom, k) =>
+    h('button', {class: 'hueco' + (k === huecoSel ? ' sel' : ''), onclick: () => { huecoSel = k; pintarColores(); }},
+      h('i', {style: `--c:${hex(mis[k])}`}), nom)));
+  const muestras = $('#muestras');
+  const actual = mis[huecoSel];
+  if (!muestras.children.length) {
+    for (const [nom, c] of Object.entries(COL)) {
+      muestras.append(h('button', {class: 'muestra', 'data-c': c, onclick: () => elegirColor(c)}, h('i', {style: `--c:${hex(c)}`}), nom));
+    }
+    const input = h('input', {type: 'color', 'aria-label': 'Otro color'});
+    input.addEventListener('input', () => elegirColor(input.value.slice(1)));
+    muestras.append(h('label', {class: 'muestra otro'}, h('i'), 'Otro…', input));
+  }
+  for (const b of $$('.muestra[data-c]', muestras)) b.classList.toggle('sel', b.dataset.c === actual);
+  const inp = $('input[type=color]', muestras);
+  if (inp && document.activeElement !== inp) inp.value = hex(actual);
+}
+function elegirColor(c) {
+  tocar('mis');
+  mis[huecoSel] = c.toLowerCase();
+  pintarColores();
+  enviar('C ' + mis.join(' '), 'C');
+  if (S.t !== 14) { S.t = 14; tocar('tema'); enviar('T 14', 'T'); }
+}
+
+// ---------------- tiras ----------------
+const ZONAS_POR_DEFECTO = ['Paredes', 'Techo', 'Zona 3'];
+const MODOS_ZONA = [
+  ['Todas juntas', 'Todas las tiras forman un solo dibujo, en orden de columnas.'],
+  ['Por turnos', 'Cada efecto sale en una zona y el siguiente en la otra; la que descansa respira suave.'],
+  ['Iguales', 'El efecto sale en la primera zona y las demás lo copian a la vez.'],
+  ['Al revés', 'Como Iguales, pero lo que sube en una zona baja en la otra.'],
+  ['Ambiente', 'El efecto sale en la primera zona y las demás brillan con su color, como un reflejo.'],
+];
+const ZONA_COL = ['#4f7dff', '#3fe07c', '#ffb547'];
+let TI = null;
+
+function maxNl(nt) { return Math.min(150, Math.floor(1050 / nt)); }
+function nombreZona(i) {
+  const n = R && Array.isArray(R.zonas) && R.zonas[i];
+  return String(n || ZONAS_POR_DEFECTO[i] || `Zona ${i + 1}`).slice(0, 16);
+}
+function nombresZonas() { return [0, 1, 2].map(nombreZona); }
+function zonaValida(z) { return z === 0 || z === 1 || z === 2; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function tirasDeEstado() {
+  const nt = Math.max(1, Math.min(8, +S.nt || 1));
+  const p = Array.from({length: 8}, (_, q) => Number.isInteger(S.p && S.p[q]) ? S.p[q] : q);
+  const z = Array.from({length: 8}, (_, q) => zonaValida(S.z && S.z[q]) ? S.z[q] : 0);
+  return {
+    nt,
+    nl: Math.max(1, Math.min(150, +S.nl || 30)),
+    rev: (+S.r || 0) & ((1 << nt) - 1),
+    o: Math.max(0, Math.min(5, +S.o || 0)),
+    p, z,
+    zm: [0, 1, 2, 3, 4].includes(+S.zm) ? +S.zm : 0,
+    pa: Math.max(0, +S.pa || 0),
+    nombres: nombresZonas(),
+  };
+}
+function maxPa(nl) { return Math.max(0, nl - 8); }
+
+// Pared y techo (programa 4 del Arduino): W pared modo sentido. Lo último que se pide manda un momento.
+const PARED = ['Con el techo', 'Vúmetro', 'Pulso', 'Reflejo', 'Luz de fondo', 'Estrobo', 'Apagada'];
+const PW = {pa: 0, mp: 0, se: 0};
+function paredActual() {
+  if (S && !tocando('pared')) { PW.pa = +S.pa || 0; PW.mp = +S.mp || 0; PW.se = S.se ? 1 : 0; }
+  return PW;
+}
+function paredLista() {
+  if (S && (+S.v || 0) >= 4) return true;
+  aviso('Para la pared hace falta el programa nuevo en el Arduino: «Subir programa al Arduino»', true);
+  return false;
+}
+function enviarPared(cambios) {
+  if (!paredLista()) return false;
+  paredActual();
+  Object.assign(PW, cambios);
+  tocar('pared');
+  enviar(`W ${PW.pa} ${PW.mp} ${PW.se}`, 'W');
+  return true;
+}
+function cambiarPa(v) {
+  if (!TI) return;
+  v = Math.max(0, Math.min(maxPa(TI.nl), v | 0));
+  if (v !== TI.pa && enviarPared({pa: v})) { tocar('tiras'); TI.pa = v; }
+  pintarTiras(true);
+}
+function mascara(nt) { return (1 << nt) - 1; }
+function zigzag(nt) { let m = 0; for (let q = 1; q < nt; q += 2) m |= 1 << q; return m; }
+
+function recolocar(t) {
+  let base = 0;
+  for (let zi = 0; zi < 3; zi++) {
+    const qs = [];
+    for (let q = 0; q < t.nt; q++) if (t.z[q] === zi) qs.push(q);
+    qs.sort((a, b) => t.p[a] - t.p[b] || a - b);
+    qs.forEach((q, i) => { t.p[q] = base + i; });
+    base += qs.length;
+  }
+  for (let q = t.nt; q < 8; q++) t.p[q] = q;
+}
+function zonasConTiras(t) {
+  const v = new Set();
+  for (let q = 0; q < t.nt; q++) v.add(t.z[q]);
+  return v.size;
+}
+function enviarZonas() {
+  tocar('tiras');
+  enviar(`Z ${TI.zm} ${TI.z.slice(0, 8).join(' ')}`, 'Z');
+  pintarTiras(true);
+}
+function enviarTiras(conZonas) {
+  tocar('tiras');
+  recolocar(TI);
+  TI.rev &= mascara(TI.nt);
+  enviar(`K ${TI.nt} ${TI.nl} ${TI.rev} ${TI.o} ${TI.p.join(' ')}`, 'K');
+  if (conZonas) enviar(`Z ${TI.zm} ${TI.z.slice(0, 8).join(' ')}`, 'Z');
+  pintarTiras(true);
+}
+function enviarNombres() {
+  tocar('tiras');
+  api('/api/zonas', {nombres: TI.nombres.slice(0, 3)})
+    .then(d => {
+      if (d && Array.isArray(d.zonas)) {
+        TI.nombres = [0, 1, 2].map(i => String(d.zonas[i] || ZONAS_POR_DEFECTO[i]).slice(0, 16));
+        if (R) R.zonas = TI.nombres.slice();
+        pintarTiras(true);
+      }
+    })
+    .catch(() => aviso('No se han podido guardar los nombres de las zonas', true));
+}
+function cambiarNombreZona(zi, texto) {
+  TI.nombres[zi] = String(texto || '').trim().slice(0, 16) || ZONAS_POR_DEFECTO[zi];
+  if (R) R.zonas = TI.nombres.slice();
+  pintarTiras(true);
+  enviarNombres();
+}
+function moverZona(q, zi) { TI.z[q] = zi; TI.p[q] = 999; enviarTiras(true); }
+function moverTira(q, d) {
+  const qs = [];
+  for (let i = 0; i < TI.nt; i++) if (TI.z[i] === TI.z[q]) qs.push(i);
+  qs.sort((a, b) => TI.p[a] - TI.p[b] || a - b);
+  const i = qs.indexOf(q), j = i + d;
+  if (j < 0 || j >= qs.length) return;
+  const otro = qs[j];
+  [TI.p[q], TI.p[otro]] = [TI.p[otro], TI.p[q]];
+  enviarTiras(true);
+}
+function espejoZonas() {
+  for (let zi = 0; zi < 3; zi++) {
+    const qs = [];
+    for (let q = 0; q < TI.nt; q++) if (TI.z[q] === zi) qs.push(q);
+    qs.sort((a, b) => TI.p[a] - TI.p[b] || a - b);
+    const ps = qs.map(q => TI.p[q]).reverse();
+    qs.forEach((q, i) => { TI.p[q] = ps[i]; });
+  }
+  enviarTiras(true);
+}
+
+function filaZona(t, q) {
+  const alReves = (t.rev >> q) & 1;
+  const sel = h('select', {'aria-label': `Zona de la tira ${q + 1} del cable`},
+    [0, 1, 2].map(zi => h('option', {value: zi, selected: t.z[q] === zi}, t.nombres[zi])));
+  sel.addEventListener('change', () => { sel.blur(); moverZona(q, +sel.value); });
+  return h('div', {class: 'zona-fila'},
+    h('span', {class: 'num'}, q + 1),
+    h('div', {class: 'crece'}, `${q + 1}.ª tira`, h('small', {}, q === 0 ? 'La que sale del Arduino' : `Empalmada a la ${q}.ª`)),
+    h('div', {class: 'zona-ctrl'},
+      h('span', {class: 'zona-mover'},
+        h('button', {class: 'btn peq', 'aria-label': `Mover la tira ${q + 1} a la izquierda`, onclick: () => moverTira(q, -1)}, '◀'),
+        h('button', {class: 'btn peq', 'aria-label': `Mover la tira ${q + 1} a la derecha`, onclick: () => moverTira(q, 1)}, '▶')),
+      sel,
+      h('button', {class: 'btn peq sentido', onclick: () => { TI.rev ^= 1 << q; enviarTiras(); }},
+        alReves ? '↓ Al revés' : '↑ Normal')));
+}
+function pintarZonas(t) {
+  const cont = $('#zonas');
+  const firma = JSON.stringify([t.nt, t.rev & mascara(t.nt), t.p.slice(0, 8), t.z.slice(0, 8), t.nombres]);
+  const activo = document.activeElement;
+  if (cont.dataset.firma === firma) return;
+  if (activo && cont.contains(activo) && activo.matches('input, select')) return;
+  cont.dataset.firma = firma;
+  const piezas = [];
+  for (let zi = 0; zi < 3; zi++) {
+    const qs = [];
+    for (let q = 0; q < t.nt; q++) if (t.z[q] === zi) qs.push(q);
+    qs.sort((a, b) => t.p[a] - t.p[b] || a - b);
+    const nombre = h('input', {class: 'zona-nombre', value: t.nombres[zi], maxlength: 16, 'aria-label': `Nombre de la zona ${zi + 1}`});
+    nombre.addEventListener('change', () => cambiarNombreZona(zi, nombre.value));
+    piezas.push(h('div', {class: 'zona'},
+      h('div', {class: 'zona-cab'},
+        h('span', {class: 'zona-punto', style: `--zc:${ZONA_COL[zi]}`}),
+        nombre,
+        h('small', {class: 'zona-cuenta'}, qs.length ? `${qs.length} tira${qs.length === 1 ? '' : 's'}` : 'Sin tiras')),
+      h('div', {class: 'zona-tiras'}, qs.length ? qs.map(q => filaZona(t, q)) : h('div', {class: 'zona-vacia'}, 'Sin tiras'))));
+  }
+  cont.replaceChildren(...piezas);
+}
+function pintarModos(t) {
+  const cont = $('#modosZona'), unaSola = zonasConTiras(t) < 2;
+  if (!cont.children.length) {
+    MODOS_ZONA.forEach(([nom, det], i) => cont.append(h('button', {class: 'modo-zona', 'data-v': i, onclick: () => {
+      if (zonasConTiras(TI) < 2) return;
+      TI.zm = i;
+      enviarZonas();
+    }}, h('b', {}, nom), h('small', {}, det))));
+  }
+  for (const b of cont.children) {
+    b.classList.toggle('sel', +b.dataset.v === t.zm && !unaSola);
+    b.disabled = unaSola;
+  }
+  $('#ayudaZona').textContent = unaSola
+    ? 'Pon alguna tira en otra zona para usar esto.'
+    : 'La primera zona es la de número más bajo que tenga tiras.';
+}
+function pintarTiras(forzar) {
+  if (!forzar && (!TI || !tocando('tiras'))) TI = tirasDeEstado();
+  if (!TI) return;
+  const t = TI;
+  recolocar(t);
+  $('#dibujo').innerHTML = dibujoTiras(t);
+  const inNt = $('#inNt'), inNl = $('#inNl'), tope = maxNl(t.nt);
+  inNt.max = 8;
+  inNl.max = tope;
+  if (document.activeElement !== inNt) inNt.value = t.nt;
+  if (document.activeElement !== inNl) inNl.value = t.nl;
+  const metros = t.nl / 30, total = t.nt * t.nl;
+  $('#detNl').textContent = `${metros.toLocaleString('es-ES', {maximumFractionDigits: 2})} m a 30 LED/m · ${total} LED en total` +
+    (tope < 150 ? ` · Con ${t.nt} tiras, como mucho ${tope} LED por tira` : '');
+  $('#chipsNl').replaceChildren(...[[30, '1 m'], [60, '2 m'], [90, '3 m'], [120, '4 m'], [150, '5 m']].map(([n, m]) =>
+    h('button', {
+      class: 'chip' + (t.nl === n ? ' sel' : ''),
+      disabled: n > tope,
+      title: n > tope ? `Con ${t.nt} tiras no caben ${n} LED por tira` : null,
+      onclick: () => { TI.nl = n; enviarTiras(); },
+    }, `${n} · ${m}`)));
+  const inPa = $('#inPa'), topePa = maxPa(t.nl), v4 = (+S.v || 0) >= 4;
+  inPa.max = topePa;
+  if (document.activeElement !== inPa) inPa.value = t.pa;
+  const mm = (n) => (n / 30).toLocaleString('es-ES', {maximumFractionDigits: 2});
+  $('#detPa').textContent = !v4 ? 'Hace falta el programa nuevo en el Arduino'
+    : t.pa ? `${mm(t.pa)} m de pared y ${mm(t.nl - t.pa)} m de techo en cada tira`
+    : 'Sin pared: los efectos usan la tira entera';
+  $('#chipsPa').replaceChildren(...[[0, 'Sin pared'], [30, '30 · 1 m'], [36, '36 · 1,20 m'], [45, '45 · 1,50 m'], [60, '60 · 2 m']].map(([n, txt]) =>
+    h('button', {
+      class: 'chip' + (t.pa === n ? ' sel' : ''),
+      disabled: n > topePa,
+      title: n > topePa ? `Con ${t.nl} LED por tira no caben ${n} en la pared` : null,
+      onclick: () => cambiarPa(n),
+    }, txt)));
+  $('#btnProbarPared').textContent = S.pr === 6 ? 'Quitar la prueba' : 'Probar: pared en rojo y techo en azul';
+  const esZig = t.rev === zigzag(t.nt), esIgual = t.rev === 0;
+  $$('#segMontaje button').forEach(b => b.classList.toggle('sel', (b.dataset.v === 'zig' && esZig) || (b.dataset.v === 'igual' && esIgual && t.nt > 1)));
+  pintarZonas(t);
+  pintarModos(t);
+  const so = $('#selOrden');
+  if (!so.options.length) {
+    ORDENES.forEach((o, i) => so.append(h('option', {value: i}, o + (i === 0 ? ' (lo normal)' : ''))));
+    for (let k = 0; k < 3; k++) {
+      const s = $('#visto' + k);
+      ['R', 'G', 'B'].forEach(ch => s.append(h('option', {value: ch}, CANAL[ch])));
+      s.value = 'RGB'[k];
+    }
+  }
+  if (document.activeElement !== so) so.value = t.o;
+  $('#pruebas').replaceChildren(...PRUEBAS.slice(1).map(([nom, det], i) =>
+    h('button', {class: 'prueba' + (S.pr === i + 1 ? ' sel' : ''), onclick: () => { if (i + 1 === 6 && !paredLista()) return; enviar('P ' + (S.pr === i + 1 ? 0 : i + 1), 'P'); }},
+      h('span', {class: 'num'}, i + 1), h('span', {}, h('b', {}, nom), h('small', {}, det)))));
+}
+
+function dibujoTiras(t) {
+  const paso = 44, hueco = 14, izq = 38, der = 26, arriba = 56, abajo = 232, H = 306;
+  const colores = ['#ff4d4d', '#3fe07c', '#4f7dff'];
+  const qDeCol = new Array(t.nt), zonaDeCol = new Array(t.nt);
+  for (let q = 0; q < t.nt; q++) { qDeCol[t.p[q]] = q; zonaDeCol[t.p[q]] = t.z[q]; }
+  const xs = new Array(t.nt);
+  let x = 0;
+  for (let c = 0; c < t.nt; c++) {
+    if (c && zonaDeCol[c] !== zonaDeCol[c - 1]) x += hueco;
+    xs[c] = x;
+    x += paso;
+  }
+  const natural = izq + xs[t.nt - 1] + der;
+  const W = Math.max(340, natural);
+  const desp = (W - natural) / 2 + izq;
+  for (let c = 0; c < t.nt; c++) xs[c] += desp;
+  const entra = (q) => ({x: xs[t.p[q]], y: ((t.rev >> q) & 1) ? arriba - 10 : abajo + 10});
+  const sale = (q) => ({x: xs[t.p[q]], y: ((t.rev >> q) & 1) ? abajo + 10 : arriba - 10});
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,system-ui,sans-serif" role="img" aria-label="Esquema de las tiras">`;
+  s += `<text x="10" y="${arriba + 4}" fill="#6b778d" font-size="11">final</text><text x="10" y="${abajo + 4}" fill="#6b778d" font-size="11">inicio</text>`;
+  let c = 0;
+  while (c < t.nt) {
+    let d = c;
+    while (d + 1 < t.nt && zonaDeCol[d + 1] === zonaDeCol[c]) d++;
+    const z = zonaDeCol[c], col = ZONA_COL[z] || ZONA_COL[0], cx = (xs[c] + xs[d]) / 2;
+    const ancho = Math.max(xs[d] - xs[c] + 24, t.nombres[z].length * 5.8 + 10);
+    const rx = Math.max(2, Math.min(W - ancho - 2, cx - ancho / 2));
+    s += `<rect x="${rx}" y="4" width="${ancho}" height="20" rx="6" fill="${col}" opacity=".14" stroke="${col}" stroke-opacity=".35"/>`;
+    s += `<text x="${cx}" y="18" text-anchor="middle" fill="${col}" font-size="11" font-weight="700">${esc(t.nombres[z])}</text>`;
+    c = d + 1;
+  }
+  for (let q = 0; q < t.nt - 1; q++) {
+    const a = sale(q), b = entra(q + 1);
+    const ya = a.y < 140 ? a.y - 26 : a.y + 26, yb = b.y < 140 ? b.y - 26 : b.y + 26;
+    s += `<path d="M${a.x} ${a.y} C ${a.x} ${ya}, ${b.x} ${yb}, ${b.x} ${b.y}" fill="none" stroke="#8a96ad" stroke-width="2" stroke-dasharray="5 4"/>`;
+  }
+  const e0 = entra(0), ay = 270, ax = Math.max(6, Math.min(W - 86, e0.x - 40));
+  const yCurva = e0.y < 140 ? e0.y - 30 : e0.y + 30;
+  s += `<path d="M${ax + 40} ${ay} C ${ax + 40} ${ay - 18}, ${e0.x} ${yCurva}, ${e0.x} ${e0.y}" fill="none" stroke="#3d7bff" stroke-width="2.5"/>`;
+  s += `<rect x="${ax}" y="${ay}" width="80" height="26" rx="7" fill="#1f6b5a" stroke="#33d69f" stroke-width="1"/><text x="${ax + 40}" y="${ay + 17}" text-anchor="middle" fill="#dffcf2" font-size="12" font-weight="600">Arduino</text>`;
+  for (let c2 = 0; c2 < t.nt; c2++) {
+    const q = qDeCol[c2], x2 = xs[c2], col = colores[c2 % 3], rev = (t.rev >> q) & 1;
+    const zc = ZONA_COL[zonaDeCol[c2]] || ZONA_COL[0];
+    s += `<rect x="${x2 - 10}" y="${arriba - 10}" width="20" height="${abajo - arriba + 20}" rx="10" fill="#1a2030" stroke="${zc}" stroke-opacity=".55"/>`;
+    for (let k = 0; k < 10; k++) {
+      const y = abajo - k * (abajo - arriba) / 9;
+      s += `<circle cx="${x2}" cy="${y}" r="4" fill="${col}" opacity="${0.35 + 0.065 * k}"/>`;
+    }
+    for (const f of [0.3, 0.7]) {
+      const y = abajo - f * (abajo - arriba), d2 = rev ? 1 : -1;
+      s += `<path d="M${x2 - 6} ${y - 4 * d2} L${x2} ${y + 3 * d2} L${x2 + 6} ${y - 4 * d2}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
+    }
+    const e = entra(q);
+    s += `<circle cx="${x2 + 16}" cy="${e.y + (rev ? 6 : -6)}" r="9" fill="#3d7bff"/><text x="${x2 + 16}" y="${e.y + (rev ? 10 : -2)}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${q + 1}</text>`;
+  }
+  if (t.pa > 0 && t.pa < t.nl) {                     // tiras en L: la esquina entre la pared y el techo
+    const yp = abajo - t.pa / t.nl * (abajo - arriba);
+    s += `<line x1="6" x2="${W - 6}" y1="${yp}" y2="${yp}" stroke="#ffb020" stroke-width="1.6" stroke-dasharray="6 4" opacity=".9"/>`;
+    if (yp - 6 > arriba + 16) s += `<text x="10" y="${yp - 6}" fill="#ffb020" font-size="11">techo</text>`;
+    if (yp + 16 < abajo - 8) s += `<text x="10" y="${yp + 15}" fill="#ffb020" font-size="11">pared</text>`;
+  }
+  return s + '</svg>';
+}
+
+function corregirOrden() {
+  const vistos = [0, 1, 2].map(k => $('#visto' + k).value);
+  if (new Set(vistos).size !== 3) { aviso('Cada tramo tiene que ser de un color distinto', true); return; }
+  const actual = ORDENES[TI.o];
+  const visto = {R: vistos[0], G: vistos[1], B: vistos[2]};
+  const nuevo = [0, 1, 2].map(p => visto[actual[p]]).join('');
+  const i = ORDENES.indexOf(nuevo);
+  TI.o = i;
+  enviarTiras();
+  for (let k = 0; k < 3; k++) $('#visto' + k).value = 'RGB'[k];
+  aviso(i === 0 && actual === 'GRB' ? 'Ya estaba bien (GRB)' : `Orden de color cambiado a ${nuevo}`);
+}
+
+// Consumo: lo que gasta, lo que gastaria sin limite y donde esta el limite
+function pintarConsumo(lim, brillo) {
+  const leds = S.nt * S.nl;
+  const maximo = leds * 60 * brillo / 255 + leds;          // todo en blanco con este brillo (mA)
+  const real = R && R.ma != null ? R.ma : null;
+  const pedido = R && R.maPedido != null ? R.maPedido : real;
+  $('#mAhora').textContent = real != null ? amperios(real) : '—';
+  const recorta = !!lim && real != null && pedido > real + 150;
+  const est = $('#estadoLim');
+  est.textContent = real == null ? '' : recorta ? `Recortando: quería ${amperios(pedido)}` : lim ? 'Sin recortar' : '';
+  est.className = 'estado-lim' + (recorta ? ' recorta' : lim ? ' ok' : '');
+  const escala = Math.max(lim * 1000, maximo, pedido || 0, 1000) * 1.05;
+  const b = $('#barraConsumo');
+  b.style.setProperty('--real', Math.min(100, (real || 0) / escala * 100) + '%');
+  b.style.setProperty('--pedido', Math.min(100, (pedido || 0) / escala * 100) + '%');
+  b.style.setProperty('--tope', (lim * 1000 / escala * 100) + '%');
+  b.classList.toggle('con-tope', !!lim);
+  $('#escalaMax').textContent = amperios(escala);
+  $('#ayudaLim').textContent = !lim
+    ? `Sin límite. Con este brillo, todo encendido en blanco gastaría unos ${amperios(maximo)}.`
+    : maximo <= lim * 1000
+      ? `Con este brillo, como mucho gastaría ${amperios(maximo)}: nunca llega a ${lim} A, así que ahora el límite no se nota.`
+      : `Los efectos que encienden mucho se quedarán en ${lim} A (algo más oscuros); los demás no cambian.`;
+}
+
+// ---------------- ajustes ----------------
+function pintarAjustes() {
+  const rb = $('#rBrillo'), rv = $('#rVel'), rd = $('#rDur'), rl = $('#rLim');
+  if (!tocando('brillo')) { rb.value = S.b; rangoPinta(rb); }
+  $('#vBrillo').textContent = Math.round(rb.value / 255 * 100) + ' %';
+  if (!tocando('vel')) { rv.value = S.s; rangoPinta(rv); }
+  $('#vVel').textContent = rv.value + ' %';
+  if (!tocando('dur')) {
+    $$('#segDur button').forEach(b => b.classList.toggle('sel', +b.dataset.v === (S.d ? 1 : 0)));
+    rd.disabled = !S.d; rd.value = S.d || 10; rangoPinta(rd);
+  }
+  $('#vDur').textContent = rd.disabled ? 'Automático' : rd.value + ' s';
+  if (!tocando('lim')) {
+    $$('#segLim button').forEach(b => b.classList.toggle('sel', +b.dataset.v === (S.l ? 1 : 0)));
+    rl.disabled = !S.l; rl.value = S.l || 25; rangoPinta(rl);
+  }
+  const lim = rl.disabled ? 0 : +rl.value;
+  $('#vLim').textContent = lim ? lim + ' A' : 'Sin límite';
+  pintarConsumo(lim, +rb.value);
+  const leds = S.nt * S.nl;
+  const urls = (R && R.urls) || [];
+  $('#urls').replaceChildren(...(urls.length ? urls.map(u => h('a', {href: u}, u)) : [h('span', {class: 'ayuda'}, 'No se encuentra la dirección de red de este ordenador')]));
+  $('#info').textContent = `Programa del Arduino v${S.v} · ${R && R.puerto ? R.puerto : ''} · ${leds} LED · ${S.n} efectos`;
+}
+
+// =====================================================================
+//  Eventos
+// =====================================================================
+function irA(p) {
+  $$('.nav button').forEach(b => b.classList.toggle('activa', b.dataset.p === p));
+  $$('.pagina').forEach(s => s.classList.toggle('activa', s.id === 'p-' + p));
+  try { localStorage.setItem('pagina', p); } catch (e) {}
+  if (p === 'directo') cargarMando();
+}
+$$('.nav button').forEach(b => b.addEventListener('click', () => { irA(b.dataset.p); window.scrollTo({top: 0}); }));
+
+$('#btnPower').addEventListener('click', () => { if (!S) return; S.on = S.on ? 0 : 1; pintar(); enviar('O ' + S.on, 'O'); });
+$('#btnSiguiente').addEventListener('click', () => { pedidoEf = null; enviar('N', 'N'); aviso('Siguiente efecto'); });
+$('#btnPararPrueba').addEventListener('click', () => enviar('P 0', 'P'));
+$$('#segModo button').forEach(b => b.addEventListener('click', () => { S.m = +b.dataset.v; pintarEfectos(); enviar('M ' + b.dataset.v, 'M'); }));
+$('#btnTodos').addEventListener('click', () => { EF.forEach(e => { e.act = true; }); pintarEfectos(); enviar('A 255 1', 'A*'); });
+$('#btnNinguno').addEventListener('click', () => { EF.forEach(e => { e.act = false; }); pintarEfectos(); enviar('A 255 0', 'A*'); });
+
+// hoja
+$('#velo').addEventListener('click', (e) => { if (e.target.id === 'velo') cerrarHoja(); });
+$('#hojaCerrar').addEventListener('click', cerrarHoja);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && hojaN != null) cerrarHoja(); });
+$('#hojaVer').addEventListener('click', () => { if (hojaN != null) { ponerEfecto(hojaN); cerrarHoja(); } });
+$('#hojaAct').addEventListener('change', (e) => {
+  const ef = EF[hojaN]; if (!ef) return;
+  ef.act = e.target.checked; tocar('act' + ef.n); pintarEfectos();
+  enviar(`A ${ef.n} ${ef.act ? 1 : 0}`, 'A' + ef.n);
+});
+$$('#hojaSegDur button').forEach(b => b.addEventListener('click', () => {
+  const ef = EF[hojaN]; if (!ef) return;
+  cambiarHoja({dur: +b.dataset.v ? (ef.dur || S.d || ef.seg) : 0});
+}));
+$('#hojaDur').addEventListener('input', (e) => { rangoPinta(e.target); cambiarHoja({dur: +e.target.value}); });
+$$('#hojaSegVel button').forEach(b => b.addEventListener('click', () => {
+  const ef = EF[hojaN]; if (!ef) return;
+  cambiarHoja({vel: +b.dataset.v ? (ef.vel || S.s) : 0});
+}));
+$('#hojaVel').addEventListener('input', (e) => { rangoPinta(e.target); cambiarHoja({vel: +e.target.value}); });
+$('#hojaReset').addEventListener('click', () => { cambiarHoja({dur: 0, tema: 0, vel: 0}); aviso('Ajustes del efecto quitados'); });
+
+// tiras
+$$('#p-tiras .paso button').forEach(b => b.addEventListener('click', () => {
+  if (!TI) return;
+  const k = b.dataset.k, d = +b.dataset.d;
+  if (k === 'nt') cambiarNt(TI.nt + d);
+  else if (k === 'pa') cambiarPa(TI.pa + d);
+  else { TI.nl = Math.max(1, Math.min(maxNl(TI.nt), TI.nl + d)); enviarTiras(); }
+}));
+function cambiarNt(n) {
+  n = Math.max(1, Math.min(8, n));
+  if (!TI || n === TI.nt) return;
+  const eraZig = (TI.rev & mascara(TI.nt)) === zigzag(TI.nt);
+  for (let q = TI.nt; q < n; q++) {
+    TI.z[q] = q > 0 ? TI.z[q - 1] : 0;
+    TI.p[q] = 999;
+    if (eraZig && (q & 1)) TI.rev |= 1 << q;
+    else TI.rev &= ~(1 << q);
+  }
+  TI.nt = n;
+  TI.nl = Math.min(TI.nl, maxNl(n));
+  enviarTiras(true);
+}
+$('#inNt').addEventListener('change', (e) => { const v = parseInt(e.target.value, 10); if (v) cambiarNt(v); else pintarTiras(true); });
+$('#inNl').addEventListener('change', (e) => {
+  const v = parseInt(e.target.value, 10);
+  if (v) { TI.nl = Math.max(1, Math.min(maxNl(TI.nt), v)); enviarTiras(); } else pintarTiras(true);
+});
+$$('#segMontaje button').forEach(b => b.addEventListener('click', () => {
+  TI.rev = b.dataset.v === 'zig' ? zigzag(TI.nt) : 0;
+  enviarTiras();
+}));
+$('#inPa').addEventListener('change', (e) => {
+  const v = parseInt(e.target.value, 10);
+  if (v >= 0) cambiarPa(v); else pintarTiras(true);
+});
+$('#btnProbarPared').addEventListener('click', () => { if (paredLista()) enviar('P ' + (S.pr === 6 ? 0 : 6), 'P'); });
+$('#btnEspejo').addEventListener('click', espejoZonas);
+$('#btnGirar').addEventListener('click', () => { TI.rev ^= mascara(TI.nt); enviarTiras(); });
+$('#selOrden').addEventListener('change', (e) => { TI.o = +e.target.value; enviarTiras(); });
+$('#btnCorregir').addEventListener('click', corregirOrden);
+
+// ajustes
+function rango(id, clave, cmd, alCambiar) {
+  const r = $(id);
+  r.addEventListener('input', () => { tocar(clave); rangoPinta(r); if (alCambiar) alCambiar(+r.value); pintarAjustes(); enviar(cmd(+r.value), clave); });
+}
+rango('#rBrillo', 'brillo', v => 'B ' + v);
+rango('#rVel', 'vel', v => 'V ' + v);
+rango('#rDur', 'dur', v => 'D ' + v);
+rango('#rLim', 'lim', v => 'I ' + v);
+$$('#segDur button').forEach(b => b.addEventListener('click', () => {
+  tocar('dur');
+  const r = $('#rDur'), elegir = +b.dataset.v === 1;
+  $$('#segDur button').forEach(x => x.classList.toggle('sel', x === b));
+  r.disabled = !elegir;
+  pintarAjustes();
+  enviar('D ' + (elegir ? r.value : 0), 'dur');
+}));
+$$('#segLim button').forEach(b => b.addEventListener('click', () => {
+  tocar('lim');
+  const r = $('#rLim'), limitar = +b.dataset.v === 1;
+  $$('#segLim button').forEach(x => x.classList.toggle('sel', x === b));
+  r.disabled = !limitar;
+  pintarAjustes();
+  enviar('I ' + (limitar ? r.value : 0), 'lim');
+}));
+$('#btnFabrica').addEventListener('click', () => {
+  if (confirm('¿Volver a los ajustes de fábrica?\n\nSe pierden los ajustes de los efectos, los colores, la lista y la configuración de las tiras (5 tiras de 150 LED en zigzag).')) {
+    enviar('R'); aviso('Ajustes de fábrica');
+  }
+});
+
+
+// =====================================================================
+//  Directo: escenas, ritmo de la música y mando MIDI
+// =====================================================================
+let ESC = null, verEsc = -1, modoEsc = 'poner', MANDO = null, ritmoRef = null, bancoPintado = -1, paginaPintada = false;
+const FX_COLOR = {mantener: '#ff4d6d', disparo: '#ffb020', subida: '#a78bfa'};
+const FX_TIPO = {mantener: 'mantén', disparo: 'un toque', subida: 'un toque'};
+const A_TIEMPO_TXT = {0: 'al momento', 1: 'en el siguiente golpe', 4: 'en el siguiente uno'};
+function conMusica() { return !!(R && R.directo && R.directo.ritmo && R.directo.ritmo.bpm != null); }
+// Ráfagas de estrobo de menos a más: el orden del fader y de los botones (el mismo que ESTROBO_SUBE en directo.py)
+const ESTROBO_SUBE = [0, 4, 3, 2, 1, 5, 6];
+const ESTROBO_SUBE_TXT = ['No', 'Cada 8 compases', 'Cada 4 compases', 'Cada 2 compases', 'Cada compás', 'Golpes 2 y 4', 'Siempre'];
+function patronEstrobo() { return R && R.directo && R.directo.estrobo ? R.directo.estrobo.patron || 0 : 0; }
+function bancoActual() { return (R && R.directo && R.directo.banco != null) ? R.directo.banco : (ESC ? ESC.banco || 0 : 0); }
+const LETRAS = 'ABCDEFGH';
+function letraEscena(n) { return LETRAS[Math.floor(n / 16)] + (n % 16 + 1); }
+let avisoMandoAnt = null, aprendiaAnt = false, k1Abierto = null;
+const FRASES = [[0, 'Por tiempo'], [1, 'Cada compás'], [2, '2'], [4, '4'], [8, '8'], [16, '16 compases']];
+const CORTO = {
+  brillo: 'Brillo', velocidad: 'Velocidad', encender: 'On / Off', apagon: 'Apagón', estrobo: 'Estrobo',
+  efecto: 'Efecto ◂▸', siguiente: 'Siguiente', fijo: 'Fijo', duracion: 'Duración', colores: 'Colores ◂▸',
+  azar: 'Col. azar', zonas: 'Zonas ◂▸', zonas0: 'Juntas', zonas1: 'Turnos', zonas2: 'Iguales', zonas3: 'Al revés',
+  zonas4: 'Ambiente', pulso: 'Pulso', tap: 'TAP', uno: 'Uno', bpm: 'BPM ◂▸', parar: 'Parar TAP', frase: 'Frase ◂▸',
+  velritmo: 'Vel. ritmo', medio: '½ tiempo', normal: 'Normal', doble: 'Doble', ajuste: 'Ajuste ◂▸',
+  escena: 'Escena ◂▸', guardar: 'Guardar', estroboauto: 'Estrobo ritmo', banco: 'Banco ◂▸',
+  auto: 'Escenas solas', autocompases: 'Solas: compases', atiempo: 'A tiempo', paginafx: 'Escenas / Efectos',
+  pared: 'Pared', sentido: 'Sentido', sentidocambiar: 'Cambiar sentido',
+  pared0: 'Pared con techo', pared1: 'Pared vúmetro', pared2: 'Pared pulso', pared3: 'Pared reflejo',
+  pared4: 'Pared de fondo', pared5: 'Pared estrobo', pared6: 'Pared apagada',
+};
+for (let i = 0; i < 8; i++) CORTO['banco' + i] = 'Banco ' + 'ABCDEFGH'[i];
+const AYUDA_TRAKTOR = 'Para seguir a Traktor: en Preferencias → Controller Manager añade un «Generic MIDI» con Out-Port «Traktor Virtual Output» (o «Tiras LED»); en Preferences → External Sync elige EXT y marca «Enable MIDI Clock», y pulsa play en el Master Clock. Con varios ordenadores en la misma red (el mismo router): pulsa LINK en cada Traktor. Sin Traktor: toca TAP a cada golpe.';
+
+function paginaFx() { return !!(R && R.directo && R.directo.especiales && R.directo.especiales.pagina); }
+function fxDe(acc) {
+  const m = /^(?:fx|escena)(\d+)$/.exec(acc || '');
+  if (!m || !ESC || !ESC.especiales || (acc.startsWith('escena') && !paginaFx())) return null;
+  return ESC.especiales[m[1] - 1] || null;
+}
+function nombreAccion(acc) {
+  const fx = fxDe(acc);
+  if (fx) return fx.nombre;
+  const m = /^escena(\d+)$/.exec(acc || '');
+  if (m) { const e = ESC && ESC.escenas[bancoActual() * 16 + (m[1] - 1)]; return e ? e.nombre : 'Escena ' + m[1]; }
+  return CORTO[acc] || acc || '';
+}
+
+async function cargarEscenas(v) {
+  verEsc = v;
+  try { ESC = await api('api/escenas'); pintarEscenas(); pintarAsig(); if (MANDO) pintarMando(); } catch (e) { verEsc = -1; }
+}
+async function cargarMando() {
+  try { MANDO = await api('api/mando'); pintarMando(); } catch (e) {}
+}
+
+function pintarDirecto() {
+  const d = R && R.directo;
+  if (!d) return;
+  if (d.verEscenas !== verEsc) cargarEscenas(d.verEscenas);
+  if (d.banco !== bancoPintado && ESC) { bancoPintado = d.banco; if (MANDO) pintarMando(); }
+  if (paginaFx() !== paginaPintada && ESC) { paginaPintada = paginaFx(); if (MANDO) pintarMando(); }
+  pintarEscenas();
+  pintarFaders();
+  pintarAuto();
+  pintarEspeciales();
+  pintarRitmo(d.ritmo);
+  pintarMandoEstado(d.mando);
+}
+
+// ---------------- escenas ----------------
+function pintarEscenas() {
+  const cont = $('#pads');
+  if (!ESC) return;
+  const activa = R && R.directo ? R.directo.escena : ESC.activa;
+  const banco = bancoActual();
+  const seg = $('#segBanco');
+  const bancos = ESC.bancos || [];
+  if (seg.children.length !== bancos.length) {
+    seg.replaceChildren(...bancos.map((nb, i) => h('button', {'data-b': i, title: 'Banco ' + LETRAS[i] + ': ' + nb}, h('i', {}, LETRAS[i]), nb)));
+  }
+  [...seg.children].forEach((b, i) => b.classList.toggle('sel', i === banco));
+  cont.classList.toggle('modo-guardar', modoEsc === 'guardar');
+  cont.classList.toggle('modo-asignar', modoEsc === 'asignar');
+  if (cont.children.length !== 16) cont.replaceChildren(...Array.from({length: 16}, (_, i) => h('button', {class: 'pad', 'data-i': i})));
+  const pi = R && R.directo ? R.directo.piloto : null;
+  const pend = R && R.directo && R.directo.pendiente != null ? R.directo.pendiente : null;
+  const proxima = pend != null ? pend : (pi && pi.compases ? pi.siguiente : null);
+  for (let i = 0; i < 16; i++) {
+    const n = banco * 16 + i, e = ESC.escenas[n], b = cont.children[i];
+    b.classList.toggle('vacia', !e);
+    b.classList.toggle('activa', !!e && activa === n);
+    b.classList.toggle('proxima', !!e && proxima === n && (activa !== n || pend === n));
+    b.classList.toggle('flash', !!e && e.estrobo > 0);
+    b.style.setProperty('--c', e ? e.color : 'transparent');
+    b.title = e ? e.desc + (e.estrobo ? ' · estrobo: ' + (ESC.estrobos || [])[e.estrobo] : '')
+      + (e.pared ? ' · pared: ' + PARED[e.pared].toLowerCase() : '') : 'Vacía';
+    const txt = e ? e.nombre : 'Vacía';
+    if (b.dataset.txt !== txt) {
+      b.dataset.txt = txt;
+      b.style.setProperty('--largo', Math.max(7, ...txt.split(/\s+/).map(w => w.length)));
+      b.replaceChildren(h('span', {class: 'n'}, String(i + 1)), h('b', {}, txt));
+    }
+  }
+  const ch = $('#chipsEstrobo');
+  if (!ch.children.length) ch.replaceChildren(...ESTROBO_SUBE.map((v, i) => h('button', {class: 'chip', 'data-v': v}, ESTROBO_SUBE_TXT[i])));
+  const pat = patronEstrobo();
+  [...ch.children].forEach(c => c.classList.toggle('sel', +c.dataset.v === pat));
+  $('#estroboAyuda').textContent = pat ? (ESC.estrobos || [])[pat] || '' : 'sin estrobo';
+  const chp = $('#chipsPiloto');
+  if (!chp.children.length) {
+    chp.replaceChildren(...[[0, 'No'], [8, '8 compases'], [16, '16 compases'], [32, '32 compases']]
+      .map(([v, t]) => h('button', {class: 'chip', 'data-v': v}, t)));
+  }
+  [...chp.children].forEach(c => c.classList.toggle('sel', +c.dataset.v === (pi ? pi.compases : 0)));
+  let info = 'no';
+  if (pi && pi.compases) {
+    const sig = pi.siguiente != null ? ESC.escenas[pi.siguiente] : null;
+    info = sig ? `«${sig.nombre}» en ${pi.faltan} ${pi.faltan === 1 ? 'compás' : 'compases'}` : 'no hay otra escena en esta fila';
+    if (!pi.conMusica) info += ' (sin música)';
+    if (R.directo.automatico && R.directo.automatico.activo) info += ' · automático';
+  }
+  $('#pilotoInfo').textContent = info;
+  const cha = $('#chipsAtiempo');
+  if (!cha.children.length) {
+    cha.replaceChildren(...[[0, 'Al momento'], [1, 'En el golpe'], [4, 'En el uno']]
+      .map(([v, t]) => h('button', {class: 'chip', 'data-v': v}, t)));
+  }
+  const at = R && R.directo && R.directo.atiempo != null ? R.directo.atiempo : 1;
+  [...cha.children].forEach(c => c.classList.toggle('sel', +c.dataset.v === at));
+  let infoA = A_TIEMPO_TXT[at] || '';
+  if (pend != null && ESC.escenas[pend]) infoA = `«${ESC.escenas[pend].nombre}» entra ${infoA}`;
+  else if (at && !conMusica()) infoA += ' (sin música: al momento)';
+  $('#atiempoInfo').textContent = infoA;
+  $('#bannerLim').classList.toggle('oculto', !S || S.v < 3 || S.l !== 0);
+  $('#escAyuda').textContent = {poner: 'Toca una para ponerla', asignar: 'Toca un botón y elige su escena', guardar: 'Toca dónde guardar lo que se ve ahora'}[modoEsc];
+}
+function pintarParedDirecto() {
+  const ch = $('#chipsPared');
+  if (!ch.children.length) ch.replaceChildren(...PARED.map((t, v) => h('button', {class: 'chip', 'data-v': v}, t)));
+  const p = paredActual(), v4 = !!S && (+S.v || 0) >= 4;
+  [...ch.children].forEach(c => c.classList.toggle('sel', v4 && +c.dataset.v === p.mp));
+  const txt = p.pa ? ['Desde la pared', 'Hacia la pared'] : ['Desde el inicio', 'Desde el final'];
+  [...$('#segSentido').children].forEach((b, i) => {
+    b.textContent = txt[i];
+    b.classList.toggle('sel', v4 && +b.dataset.v === p.se);
+  });
+  $('#paredInfo').textContent = !S ? '' : !v4 ? 'hace falta el programa nuevo del Arduino'
+    : !p.pa ? 'antes, en Tiras, di cuántos LED van en la pared'
+    : p.mp ? 'pared: ' + PARED[p.mp].toLowerCase() : 'la pared va con el techo';
+}
+// ---------------- faders (los mismos que los de la K1) ----------------
+function velDeFader(p) {
+  if (Math.abs(p - 0.5) < 0.025) return 100;                  // la raya del centro engancha: velocidad normal
+  return Math.round(p <= 0.5 ? 20 + p / 0.5 * 80 : 100 + (p - 0.5) / 0.5 * 100);
+}
+function faderDeVel(s) { return s <= 100 ? (s - 20) / 160 : 0.5 + (s - 100) / 200; }
+const FADERS = [
+  {k: 'brillo', nombre: 'Brillo', col: '#ffd34d',
+   leer: () => (+S.b || 1) / 255,
+   txt: p => Math.round(Math.max(1, Math.round(p * 255)) / 255 * 100) + ' %',
+   mandar: p => { const b = Math.max(1, Math.round(p * 255)); if (b !== S.b) { S.b = b; enviar('B ' + b, 'brillo'); } }},
+  {k: 'vel', nombre: 'Velocidad', col: '#4fd1ff', centro: 0.5,
+   leer: () => faderDeVel(+S.s || 100),
+   txt: p => velDeFader(p) + ' %',
+   mandar: p => { const s = velDeFader(p); if (s !== S.s) { S.s = s; enviar('V ' + s, 'vel'); } }},
+  {k: 'pulso', nombre: 'Pulso', col: '#ff5fa2',
+   leer: () => (+S.py || 0) / 255,
+   txt: p => Math.round(p * 100) + ' %',
+   mandar: p => { const py = Math.round(p * 255); if (py !== S.py) enviarY({py}); }},
+  {k: 'estroboF', nombre: 'Estrobo', col: '#eef2ff', pasos: ESTROBO_SUBE.length,
+   leer: () => Math.max(0, ESTROBO_SUBE.indexOf(patronEstrobo())) / (ESTROBO_SUBE.length - 1),
+   txt: p => ESTROBO_SUBE_TXT[Math.round(p * (ESTROBO_SUBE.length - 1))],
+   mandar: p => {
+     const v = ESTROBO_SUBE[Math.round(p * (ESTROBO_SUBE.length - 1))];
+     if (v === patronEstrobo()) return;
+     if (R && R.directo && R.directo.estrobo) R.directo.estrobo.patron = v;     // se ve ya; el ordenador lo confirma
+     pintarEscenas();
+     escena({accion: 'estrobo', valor: v});
+   }},
+];
+const faderPos = {};                       // dónde está cada fader (0 abajo, 1 arriba)
+function construirFaders() {
+  $('#faders').replaceChildren(...FADERS.map((f, i) => {
+    const tapa = h('div', {class: 'tapa'});
+    const pista = h('div', {class: 'pista'}, h('div', {class: 'relleno'}), f.centro != null ? h('div', {class: 'marca'}) : null, tapa);
+    const el = h('div', {class: 'fader', role: 'slider', tabindex: 0, 'aria-label': f.nombre, 'aria-orientation': 'vertical',
+      'aria-valuemin': 0, 'aria-valuemax': 100, style: `--fc:${f.col}`},
+      h('div', {class: 'valor'}, '—'), pista, h('div', {class: 'nombre'}, f.nombre));
+    engancharFader(el, f, pista, tapa);
+    return el;
+  }));
+}
+function ponerFader(el, f, p) {
+  p = Math.max(0, Math.min(1, p));
+  if (f.pasos) p = Math.round(p * (f.pasos - 1)) / (f.pasos - 1);
+  el.querySelector('.pista').style.setProperty('--v', p);
+  el.querySelector('.valor').textContent = f.txt(p);
+  el.setAttribute('aria-valuenow', Math.round(p * 100));
+  el.setAttribute('aria-valuetext', f.txt(p));
+  return p;
+}
+function moverFader(el, f, p) {            // lo mueve quien usa la app: se ve ya y se manda
+  if (!S) return;
+  tocar(f.k);
+  faderPos[f.k] = ponerFader(el, f, p);
+  f.mandar(faderPos[f.k]);
+}
+function engancharFader(el, f, pista, tapa) {
+  let arrastre = null, toque = null, ultimoToque = 0;
+  const util = () => pista.getBoundingClientRect().height - 28;
+  const posDe = (y) => 1 - (y - pista.getBoundingClientRect().top - 14) / util();
+  pista.addEventListener('pointerdown', (e) => {
+    const enTapa = e.target === tapa;
+    if (!enTapa && e.pointerType !== 'mouse') {       // dedo fuera de la tapa: un toque lo pone ahí; si arrastra, mueve la página
+      toque = {id: e.pointerId, x: e.clientX, y: e.clientY};
+      return;
+    }
+    e.preventDefault();
+    pista.setPointerCapture(e.pointerId);
+    if (!enTapa) moverFader(el, f, posDe(e.clientY));  // ratón: salta ahí y sigue arrastrando
+    arrastre = {id: e.pointerId, y: e.clientY, p: faderPos[f.k] ?? (S ? f.leer() : 0), movido: !enTapa};
+    el.classList.add('mueve');
+    el.focus({preventScroll: true});
+  });
+  pista.addEventListener('pointermove', (e) => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const dy = arrastre.y - e.clientY;
+    if (Math.abs(dy) > 3) arrastre.movido = true;
+    if (arrastre.movido) moverFader(el, f, arrastre.p + dy / util());
+  });
+  const soltar = (e) => {
+    if (toque && e.pointerId === toque.id) {
+      if (e.type === 'pointerup' && Math.abs(e.clientX - toque.x) < 12 && Math.abs(e.clientY - toque.y) < 12) moverFader(el, f, posDe(e.clientY));
+      toque = null;
+      return;
+    }
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const quieto = !arrastre.movido;
+    arrastre = null;
+    el.classList.remove('mueve');
+    if (quieto && f.centro != null && e.type === 'pointerup') {      // dos toques en la tapa: a la raya del centro
+      const ahora = Date.now();
+      if (ahora - ultimoToque < 400) { moverFader(el, f, f.centro); ultimoToque = 0; } else ultimoToque = ahora;
+    }
+  };
+  pista.addEventListener('pointerup', soltar);
+  pista.addEventListener('pointercancel', soltar);
+  el.addEventListener('keydown', (e) => {
+    const paso = f.pasos ? 1 / (f.pasos - 1) : 0.02, p = faderPos[f.k] ?? (S ? f.leer() : 0);
+    const nuevo = {ArrowUp: p + paso, ArrowRight: p + paso, ArrowDown: p - paso, ArrowLeft: p - paso,
+      PageUp: p + Math.max(paso, 0.1), PageDown: p - Math.max(paso, 0.1), Home: 0, End: 1}[e.key];
+    if (nuevo === undefined) return;
+    e.preventDefault();
+    moverFader(el, f, nuevo);
+  });
+}
+function pintarFaders() {
+  const cont = $('#faders');
+  if (!S || cont.children.length !== FADERS.length) return;
+  FADERS.forEach((f, i) => {
+    const el = cont.children[i];
+    if (tocando(f.k) || el.classList.contains('mueve')) return;
+    faderPos[f.k] = ponerFader(el, f, f.leer());
+  });
+}
+
+// ---------------- automático: escenas solas si nadie toca nada ----------------
+function pintarAuto() {
+  const ch = $('#chipsAuto');
+  if (!ch.children.length) {
+    ch.replaceChildren(...[[0, 'No'], [2, '2 min'], [5, '5 min'], [10, '10 min']]
+      .map(([v, t]) => h('button', {class: 'chip', 'data-v': v}, t)));
+  }
+  const a = R && R.directo && R.directo.automatico;
+  if (!a) return;
+  [...ch.children].forEach(c => c.classList.toggle('sel', +c.dataset.v === a.minutos));
+  const pi = R.directo.piloto;
+  let info;
+  if (!a.minutos) info = 'no';
+  else if (a.activo) info = 'en marcha: toca algo y lo llevas tú';
+  else if (pi && pi.compases) info = 'las escenas solas ya están puestas';
+  else if (!conMusica()) info = `con música, tras ${a.minutos} min sin tocar nada`;
+  else { const s = a.falta || 0; info = `se pone en ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} si no tocas nada`; }
+  $('#autoInfo').textContent = info;
+}
+
+function ponerModoEsc(m) {
+  modoEsc = m;
+  $$('#segEsc button').forEach(b => b.classList.toggle('sel', b.dataset.v === m));
+  pintarEscenas();
+}
+async function escena(cuerpo, texto) {
+  try {
+    const d = await api('api/escena', cuerpo);
+    if (!d.ok) aviso(d.error || 'No se ha podido hacer', true);
+    else if (texto) aviso(texto);
+    recibir(d);
+  } catch (e) { aviso('No hay conexión con el ordenador del control', true); }
+}
+$$('#segEsc button').forEach(b => b.addEventListener('click', () => ponerModoEsc(b.dataset.v)));
+$('#segBanco').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (R && R.directo) R.directo.banco = +b.dataset.b;      // se ve ya; el ordenador lo confirma
+  pintarEscenas();
+  if (MANDO) pintarMando();
+  escena({accion: 'banco', valor: +b.dataset.b});
+});
+$('#chipsPiloto').addEventListener('click', (ev) => {
+  const c = ev.target.closest('.chip');
+  if (!c) return;
+  if (R && R.directo && R.directo.piloto) R.directo.piloto.compases = +c.dataset.v;
+  pintarEscenas();
+  escena({accion: 'piloto', valor: +c.dataset.v}, +c.dataset.v ? `Escenas solas: cada ${c.dataset.v} compases` : 'Escenas solas: no');
+});
+$('#chipsAuto').addEventListener('click', (ev) => {
+  const c = ev.target.closest('.chip');
+  if (!c) return;
+  const v = +c.dataset.v;
+  if (R && R.directo && R.directo.automatico) Object.assign(R.directo.automatico, {minutos: v, activo: false, falta: v * 60});
+  pintarAuto();
+  escena({accion: 'automatico', valor: v}, v ? `Automático: con música, tras ${v} minutos sin tocar nada` : 'Automático: no');
+});
+$('#chipsAtiempo').addEventListener('click', (ev) => {
+  const c = ev.target.closest('.chip');
+  if (!c) return;
+  const v = +c.dataset.v;
+  if (R && R.directo) { R.directo.atiempo = v; if (!v) R.directo.pendiente = null; }
+  pintarEscenas();
+  escena({accion: 'atiempo', valor: v}, 'Escenas a mano: ' + A_TIEMPO_TXT[v]);
+});
+$('#chipsPared').addEventListener('click', (ev) => {
+  const c = ev.target.closest('.chip');
+  if (!c) return;
+  const v = +c.dataset.v;
+  if (!enviarPared({mp: v})) return;
+  pintarParedDirecto();
+  aviso('Pared: ' + PARED[v].toLowerCase() + (v && !PW.pa ? ' (antes, en Tiras, di cuántos LED van en la pared)' : ''));
+});
+$('#segSentido').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  const v = +b.dataset.v;
+  if (!enviarPared({se: v})) return;
+  pintarParedDirecto();
+  aviso('Efectos: ' + (PW.pa ? (v ? 'hacia la pared' : 'desde la pared') : (v ? 'desde el final de las tiras' : 'desde el inicio de las tiras')));
+});
+$('#chipsEstrobo').addEventListener('click', (ev) => {
+  const c = ev.target.closest('.chip');
+  if (!c) return;
+  if (R && R.directo && R.directo.estrobo) R.directo.estrobo.patron = +c.dataset.v;
+  pintarEscenas();
+  escena({accion: 'estrobo', valor: +c.dataset.v});
+});
+$('#pads').addEventListener('click', (ev) => {
+  const b = ev.target.closest('.pad');
+  if (!b || !ESC) return;
+  const i = bancoActual() * 16 + (+b.dataset.i), e = ESC.escenas[i];
+  if (modoEsc === 'poner') {
+    if (!e) { aviso('Botón vacío: con «Asignar» eliges qué escena va aquí'); return; }
+    const at = R && R.directo ? R.directo.atiempo : 0, espera = !!at && conMusica();
+    if (espera) {                                  // se ve ya (borde de puntos); el ordenador lo confirma
+      R.directo.pendiente = R.directo.pendiente != null && i === R.directo.escena ? null : i;
+      pintarEscenas();
+    }
+    escena({accion: 'poner', n: i}, 'Escena: ' + e.nombre + (espera ? (at === 4 ? ' (en el uno)' : ' (en el golpe)') : ''));
+  } else if (modoEsc === 'guardar') {
+    if (e && !confirm(`¿Guardar lo que se ve ahora en «${e.nombre}»?\n\nSe pierde lo que tenía esa escena.`)) return;
+    escena({accion: 'guardar', n: i}, 'Guardado en la escena ' + letraEscena(i));
+    ponerModoEsc('poner');
+  } else if (modoEsc === 'asignar') {
+    abrirAsig(i);
+  }
+});
+
+// ---------------- asignar: qué escena va en cada botón ----------------
+let asig = null;               // {n: el botón, banco: el que se ve en la hoja, elegida: la escena tocada}
+function abrirAsig(n) {
+  asig = {n, banco: Math.floor(n / 16), elegida: null};
+  pintarAsig();
+  $('#veloAsig').classList.add('abierto');
+  document.body.style.overflow = 'hidden';
+}
+function cerrarAsig() {
+  const b = asig ? Math.floor(asig.n / 16) : null;
+  asig = null;
+  $('#veloAsig').classList.remove('abierto');
+  document.body.style.overflow = '';
+  if (b != null && bancoActual() !== b) {          // «Ver ahora» cambia de banco: vuelve al del botón
+    if (R && R.directo) R.directo.banco = b;
+    pintarEscenas();
+    escena({accion: 'banco', valor: b});
+  }
+}
+function pintarAsig() {
+  if (!asig || !ESC) return;
+  const n = asig.n, e = ESC.escenas[n], letra = letraEscena(n);
+  $('#asigTitulo').textContent = 'Botón ' + letra;
+  $('#asigDesc').textContent = e ? `Ahora: «${e.nombre}»` : 'Ahora está vacío';
+  const seg = $('#asigBancos'), bancos = ESC.bancos || [];
+  if (seg.children.length !== bancos.length) {
+    seg.replaceChildren(...bancos.map((nb, i) => h('button', {'data-b': i, title: 'Banco ' + LETRAS[i] + ': ' + nb}, h('i', {}, LETRAS[i]), nb)));
+  }
+  [...seg.children].forEach((b, i) => b.classList.toggle('sel', i === asig.banco));
+  const cont = $('#asigPads');
+  if (cont.children.length !== 16) cont.replaceChildren(...Array.from({length: 16}, (_, i) => h('button', {class: 'pad', 'data-i': i})));
+  for (let i = 0; i < 16; i++) {
+    const k = asig.banco * 16 + i, x = ESC.escenas[k], b = cont.children[i];
+    b.disabled = !x;
+    b.classList.toggle('vacia', !x);
+    b.classList.toggle('elegida', asig.elegida === k);
+    b.classList.toggle('aqui', k === n);
+    b.classList.toggle('flash', !!x && x.estrobo > 0);
+    b.setAttribute('aria-pressed', asig.elegida === k ? 'true' : 'false');
+    b.style.setProperty('--c', x ? x.color : 'transparent');
+    b.title = x ? x.desc : 'Vacía';
+    const txt = x ? x.nombre : 'Vacía';
+    if (b.dataset.txt !== txt) {
+      b.dataset.txt = txt;
+      b.style.setProperty('--largo', Math.max(7, ...txt.split(/\s+/).map(w => w.length)));
+      b.replaceChildren(h('span', {class: 'n'}, String(i + 1)), h('b', {}, txt));
+    }
+  }
+  const el = asig.elegida != null ? ESC.escenas[asig.elegida] : null;
+  $('#asigInfo').textContent = !el ? 'Toca una escena; el borde de puntos es este botón.'
+    : `«${el.nombre}» (${letraEscena(asig.elegida)}): ${el.desc}`
+      + (el.estrobo ? ' · estrobo: ' + ((ESC.estrobos || [])[el.estrobo] || '').toLowerCase() : '')
+      + (el.pared ? ' · pared: ' + PARED[el.pared].toLowerCase() : '');
+  $('#asigVer').disabled = !el;
+  const poner = $('#asigPoner');
+  poner.disabled = !el || asig.elegida === n;
+  poner.textContent = 'Poner en ' + letra;
+  const fab = ESC.fabrica ? ESC.fabrica[n] : null, cambiada = !!(ESC.cambiada && ESC.cambiada[n]);
+  $('#asigFabrica').textContent = fab ? `Volver a la de fábrica: «${fab}»` : 'Volver a la de fábrica (vacío)';
+  $('#asigFabrica').classList.toggle('oculto', !cambiada);
+  $('#asigNombre').classList.toggle('oculto', !e);
+  $('#asigVaciar').classList.toggle('oculto', !e);
+}
+$('#asigBancos').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b || !asig) return;
+  asig.banco = +b.dataset.b;
+  pintarAsig();
+});
+$('#asigPads').addEventListener('click', (ev) => {
+  const b = ev.target.closest('.pad');
+  if (!b || !asig || b.disabled) return;
+  const k = asig.banco * 16 + (+b.dataset.i);
+  asig.elegida = asig.elegida === k ? null : k;
+  pintarAsig();
+});
+$('#asigVer').addEventListener('click', () => {
+  const x = asig && asig.elegida != null ? ESC.escenas[asig.elegida] : null;
+  if (x) escena({accion: 'poner', n: asig.elegida}, 'Escena: ' + x.nombre);
+});
+$('#asigPoner').addEventListener('click', () => {
+  if (!asig || asig.elegida == null) return;
+  const n = asig.n, de = asig.elegida, x = ESC.escenas[de], e = ESC.escenas[n];
+  if (!x || n === de) return;
+  // lo que guardaste tú con «Guardar aquí» no se puede recuperar: se pregunta antes
+  const tuya = e && ESC.cambiada && ESC.cambiada[n] && !(ESC.escenas || []).some((y, k) => k !== n && y && y.nombre === e.nombre && y.desc === e.desc);
+  if (tuya && !confirm(`¿Poner «${x.nombre}» en el botón ${letraEscena(n)}?\n\nSe pierde «${e.nombre}», que guardaste tú.`)) return;
+  cerrarAsig();
+  escena({accion: 'copiar', n, de}, `Botón ${letraEscena(n)}: ${x.nombre}`);
+});
+$('#asigNombre').addEventListener('click', () => {
+  const n = asig ? asig.n : null, e = n != null ? ESC.escenas[n] : null;
+  if (!e) return;
+  const nombre = prompt(`Nombre del botón ${letraEscena(n)}:`, e.nombre);
+  if (nombre === null || !nombre.trim()) return;
+  cerrarAsig();
+  escena({accion: 'nombre', n, nombre: nombre.trim()}, 'Nombre cambiado');
+});
+$('#asigFabrica').addEventListener('click', () => {
+  if (!asig) return;
+  const n = asig.n, e = ESC.escenas[n], fab = ESC.fabrica ? ESC.fabrica[n] : null;
+  if (e && !confirm(`¿Volver a la de fábrica en el botón ${letraEscena(n)}${fab ? ` («${fab}»)` : ''}?\n\nSe quita «${e.nombre}» de este botón.`)) return;
+  cerrarAsig();
+  escena({accion: 'defabrica', n}, `Botón ${letraEscena(n)}: ` + (fab ? fab + ', la de fábrica' : 'vacío, como venía'));
+});
+$('#asigVaciar').addEventListener('click', () => {
+  const n = asig ? asig.n : null, e = n != null ? ESC.escenas[n] : null;
+  if (!e || !confirm(`¿Dejar vacío el botón ${letraEscena(n)}?\n\nSe quita «${e.nombre}».`)) return;
+  cerrarAsig();
+  escena({accion: 'borrar', n}, `Botón ${letraEscena(n)}: vacío`);
+});
+$('#asigCerrar').addEventListener('click', cerrarAsig);
+$('#veloAsig').addEventListener('click', (e) => { if (e.target.id === 'veloAsig') cerrarAsig(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && asig) cerrarAsig(); });
+function mantenerBoton(btn, f) {
+  const soltar = () => { if (!btn.classList.contains('pulsado')) return; btn.classList.remove('pulsado'); enviar('F 0', 'F'); };
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    try { btn.setPointerCapture(e.pointerId); } catch (x) {}
+    btn.classList.add('pulsado');
+    enviar('F ' + f, 'F');
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, soltar));
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+$('#btnLim25').addEventListener('click', () => { if (S) S.l = 25; enviar('I 25', 'lim'); aviso('Límite de corriente: 25 A'); pintar(); });
+mantenerBoton($('#btnApagon'), 1);
+mantenerBoton($('#btnEstrobo'), 2);
+
+// ---------------- efectos especiales ----------------
+const fxRepite = {}, fxCadena = {};
+function pintarEspeciales() {
+  const cont = $('#padsFx');
+  const lista = ESC && ESC.especiales;
+  if (!lista) return;
+  if (cont.children.length !== lista.length) {
+    cont.replaceChildren(...lista.map((fx, i) => {
+      const b = h('button', {class: 'pad', 'data-i': i, title: fx.desc},
+        h('span', {class: 'tipo'}, FX_TIPO[fx.tipo] || ''), h('b', {}, fx.nombre));
+      b.style.setProperty('--c', FX_COLOR[fx.tipo]);
+      b.style.setProperty('--largo', Math.max(7, ...fx.nombre.split(/\s+/).map(w => w.length)));
+      return b;
+    }));
+  }
+  const est = R && R.directo && R.directo.especiales || {activos: [], armados: [], subida: null};
+  [...cont.children].forEach((b, i) => {
+    b.classList.toggle('activa', est.activos.includes(i));
+    b.classList.toggle('proxima', est.armados.includes(i));
+  });
+  let info = 'a ritmo de la música';
+  if (est.subida) info = `${lista[est.subida.n].nombre}: compás ${est.subida.compas} de ${est.subida.de}`;
+  else if (est.activos.length) info = est.activos.map(i => lista[i].nombre).join(' + ');
+  else if (est.armados.length) info = est.armados.map(i => lista[i].nombre).join(' + ') + ': esperando su sitio';
+  else if (R && R.directo && R.directo.ritmo && R.directo.ritmo.bpm == null) info = 'sin música: a 120 golpes por minuto';
+  $('#fxInfo').textContent = info;
+}
+function fxEnviar(n, pulsado) {                  // en orden: que «suelto» no adelante a «pulso»
+  fxCadena[n] = (fxCadena[n] || Promise.resolve())
+    .then(() => api('api/escena', {accion: 'fx', n, pulsado}))
+    .then(d => { if (d && !d.ok) aviso(d.error || 'No se ha podido hacer', true); else recibir(d); })
+    .catch(() => aviso('No hay conexión con el ordenador del control', true));
+}
+$('#padsFx').addEventListener('pointerdown', (ev) => {
+  const b = ev.target.closest('.pad');
+  if (!b || !ESC || !ESC.especiales) return;
+  ev.preventDefault();
+  const n = +b.dataset.i, fx = ESC.especiales[n];
+  if (fx.tipo === 'mantener') {
+    try { b.setPointerCapture(ev.pointerId); } catch (x) {}
+    b.classList.add('pulsado');
+    fxEnviar(n, true);
+    clearInterval(fxRepite[n]);
+    fxRepite[n] = setInterval(() => fxEnviar(n, true), 1000);   // «sigo pulsando» (si se corta, se para solo)
+  } else {
+    b.classList.add('pulsado');
+    setTimeout(() => b.classList.remove('pulsado'), 150);
+    fxEnviar(n, true);
+  }
+});
+function fxSoltar(ev) {
+  const b = ev.target.closest && ev.target.closest('.pad');
+  if (!b || !ESC || !ESC.especiales) return;
+  const n = +b.dataset.i;
+  if (ESC.especiales[n].tipo !== 'mantener' || !b.classList.contains('pulsado')) return;
+  b.classList.remove('pulsado');
+  clearInterval(fxRepite[n]);
+  delete fxRepite[n];
+  fxEnviar(n, false);
+}
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => $('#padsFx').addEventListener(t, fxSoltar));
+$('#padsFx').addEventListener('contextmenu', e => e.preventDefault());
+
+// ---------------- ritmo ----------------
+$('#chipsFrase').replaceChildren(...FRASES.map(([v, t]) => h('button', {class: 'chip', 'data-v': v}, t)));
+function pintarRitmo(r) {
+  if (!r) return;
+  const hay = r.bpm != null;
+  $('#bpm').replaceChildren(hay ? r.bpm.toFixed(1) : '—', ...(hay ? [h('small', {}, 'BPM')] : []));
+  const f = $('#fuente');
+  f.className = 'fuente ' + (r.fuente || '');
+  f.textContent = {midi: 'Traktor', link: 'Link', tap: 'TAP', manual: 'A mano'}[r.fuente] || (r.parado ? 'Traktor parado' : 'Sin ritmo');
+  ritmoRef = hay && r.msGolpe ? {t: performance.now(), falta: r.falta, ms: r.msGolpe, golpe: r.golpe} : null;
+  $$('#segMult button').forEach(b => b.classList.toggle('sel', +b.dataset.v === r.mult));
+  const midi = r.fuente === 'midi';
+  const lk = r.link || {};
+  const equipos = n => `${n} ${n === 1 ? 'equipo' : 'equipos'}`;
+  ['#btnTap', '#btnMenos', '#btnMas'].forEach(id => { $(id).disabled = midi || r.fuente === 'link'; });
+  $('#btnPararRitmo').classList.toggle('oculto', !(r.fuente === 'tap' || r.fuente === 'manual'));
+  let ayuda = AYUDA_TRAKTOR;
+  if (midi) ayuda = r.segura ? 'El ritmo llega de Traktor. «Uno» marca el primer golpe del compás si no cae donde toca.'
+    : 'Llega el reloj de Traktor, pero no se sabe dónde cae el uno: pulsa «Uno» justo en el primer golpe de un compás (o para y vuelve a poner en marcha el reloj de Traktor).';
+  else if (r.fuente === 'link') ayuda = `El ritmo llega por Link (${equipos(lk.equipos)} en la red con LINK encendido). El uno es el de Link; si no cae donde toca, pulsa «Uno».`;
+  else if (r.parado) ayuda = 'Traktor ha parado el reloj: pulsa play en su Master Clock para seguir.';
+  else if (lk.midiendo && lk.seguir) ayuda = 'Hay Link en la red: ajustando la hora con ese equipo…';
+  else if (hay) ayuda = 'Ritmo de TAP / a mano. Si Traktor manda su reloj, se usa el de Traktor.';
+  if (S && S.v < 3) ayuda = 'El Arduino tiene el programa anterior: súbele el nuevo para que siga el ritmo.';
+  $('#ayudaRitmo').textContent = ayuda;
+  if (!tocando('link')) $('#swLink').checked = lk.seguir !== false;
+  $('#ayudaLink').textContent = lk.error ? lk.error
+    : lk.seguir === false ? 'Apagado: las luces no siguen a Link (sirven el reloj de Traktor de este ordenador o TAP).'
+    : lk.bpm != null ? `En la red: ${equipos(lk.equipos)} a ${lk.bpm.toFixed(1)} BPM.`
+    : 'Los Traktor de la red con LINK encendido: el tuyo y los de tus amigos, en el mismo router. Si llega el reloj MIDI de Traktor de este ordenador, manda ese.';
+  if (!tocando('ajuste')) { $('#rAjuste').value = r.ajuste; rangoPinta($('#rAjuste')); }
+  const aj = +$('#rAjuste').value;
+  $('#vAjuste').textContent = aj === 0 ? '0 ms' : aj > 0 ? `${aj} ms antes` : `${-aj} ms después`;
+  if (S) {
+    if (!tocando('pulso')) { $('#rPulso').value = S.py || 0; rangoPinta($('#rPulso')); }
+    $('#vPulso').textContent = Math.round($('#rPulso').value / 255 * 100) + ' %';
+    if (!tocando('frase')) $$('#chipsFrase .chip').forEach(c => c.classList.toggle('sel', +c.dataset.v === (S.fr || 0)));
+    const fr = FRASES.find(x => x[0] === (S.fr || 0));
+    $('#vFrase').textContent = !S.fr ? 'por tiempo' : S.fr === 1 ? 'cada compás' : `cada ${S.fr} compases`;
+    if (!tocando('vr')) $('#swVelRitmo').checked = !!S.vr;
+  }
+}
+function animarGolpes() {
+  requestAnimationFrame(animarGolpes);
+  const puntos = $$('#golpes i');
+  if (!ritmoRef) { puntos.forEach(p => p.classList.remove('on', 'uno')); return; }
+  const {t, falta, ms, golpe} = ritmoRef;
+  const x = (performance.now() - t - falta) / ms;          // golpes desde el siguiente (negativo: aún no ha llegado)
+  let k, fase;
+  if (x < 0) { k = golpe; fase = 1 + x; } else { k = golpe + 1 + Math.floor(x); fase = x - Math.floor(x); }
+  const b = ((k % 4) + 4) % 4;
+  puntos.forEach((p, i) => { const on = i === b && fase < 0.3; p.classList.toggle('on', on); p.classList.toggle('uno', on && b === 0); });
+}
+requestAnimationFrame(animarGolpes);
+async function ritmo(accion, valor) {
+  try {
+    const d = await api('api/ritmo', {accion, valor});
+    if (!d.ok) aviso(d.error || 'No se ha podido hacer', true);
+    else if (d.aviso) aviso(d.aviso);
+    recibir(d);
+  } catch (e) { aviso('No hay conexión con el ordenador del control', true); }
+}
+function enviarY(cambio) {
+  if (!S) return;
+  Object.assign(S, cambio);
+  enviar(`Y ${S.py | 0} ${S.fr | 0} ${S.vr ? 1 : 0}`, 'Y');
+  pintar();
+}
+$('#btnTap').addEventListener('pointerdown', (e) => { e.preventDefault(); ritmo('tap', performance.timeOrigin + performance.now()); });
+$('#btnTap').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); ritmo('tap', performance.timeOrigin + performance.now()); } });
+$('#btnUno').addEventListener('click', () => ritmo('uno'));
+$('#btnMenos').addEventListener('click', () => ritmo('mover', -0.5));
+$('#btnMas').addEventListener('click', () => ritmo('mover', 0.5));
+$('#btnPararRitmo').addEventListener('click', () => ritmo('parar'));
+$$('#segMult button').forEach(b => b.addEventListener('click', () => ritmo('mult', +b.dataset.v)));
+$('#rAjuste').addEventListener('input', (e) => { tocar('ajuste'); rangoPinta(e.target); $('#vAjuste').textContent = e.target.value + ' ms'; });
+$('#rAjuste').addEventListener('change', (e) => { tocar('ajuste'); ritmo('ajuste', +e.target.value); });
+$('#rPulso').addEventListener('input', (e) => { tocar('pulso'); rangoPinta(e.target); enviarY({py: +e.target.value}); });
+$('#chipsFrase').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) { tocar('frase'); enviarY({fr: +c.dataset.v}); } });
+$('#swVelRitmo').addEventListener('change', (e) => { tocar('vr'); enviarY({vr: e.target.checked ? 1 : 0}); });
+$('#swLink').addEventListener('change', (e) => { tocar('link'); ritmo('link', e.target.checked); });
+
+// ---------------- mando (Xone:K1) ----------------
+const K1 = [
+  {fila: [0, 1, 2, 3].map(i => ({k: 'c' + i, p: 'n' + (52 + i), t: 'enc'}))},
+  ...[[4, 48], [8, 44], [12, 40]].flatMap(([cc, nota]) => [
+    {fila: [0, 1, 2, 3].map(i => ({k: 'c' + (cc + i), t: 'pot'}))},
+    {fila: [0, 1, 2, 3].map(i => ({k: 'n' + (nota + i), t: 'bot'}))},
+  ]),
+  {fila: [16, 17, 18, 19].map(cc => ({k: 'c' + cc, t: 'fad'}))},
+  {hueco: true},
+  ...[36, 32, 28, 24].map(base => ({fila: [0, 1, 2, 3].map(i => ({k: 'n' + (base + i), t: 'mat'}))})),
+  {hueco: true},
+  {fila: [{k: 'c20', p: 'n13', t: 'enc'}, {k: 'n12', t: 'bot', nombre: 'LAYER'}, {k: 'n15', t: 'bot', nombre: 'EXIT'}, {k: 'c21', p: 'n14', t: 'enc'}]},
+];
+function mapaPorClave() {
+  const m = {};
+  if (MANDO) MANDO.mapa.forEach(e => { if (!(e.clave in m)) m[e.clave] = e.acc; });
+  return m;
+}
+function pintarMando() {
+  if (!MANDO) return;
+  const mp = mapaPorClave();
+  $('#k1').replaceChildren(...K1.map(f => f.hueco ? h('div', {class: 'k1-hueco'}) : h('div', {class: 'k1-fila'}, ...f.fila.map(c => {
+    const a = mp[c.k], ap = c.p ? mp[c.p] : null;
+    let txt = a ? nombreAccion(a) : (c.nombre || '·');
+    if (ap) txt += ' / ' + nombreAccion(ap);
+    const b = h('button', {class: `k1c ${c.t}` + (a || ap ? '' : ' libre'), 'data-k': [c.k, c.p].filter(Boolean).join(' ')}, txt);
+    const m = /^escena(\d+)$/.exec(a || '');
+    const fx = fxDe(a);
+    const e = !fx && m && ESC && ESC.escenas[bancoActual() * 16 + (m[1] - 1)];
+    if (fx) b.style.setProperty('--c', FX_COLOR[fx.tipo]);
+    else if (e) b.style.setProperty('--c', e.color);
+    b.addEventListener('click', () => abrirK1(c));
+    return b;
+  }))));
+  // lista para aprender (otros mandos)
+  const porAcc = {};
+  MANDO.mapa.forEach(e => { porAcc[e.acc] = e; });
+  const filas = [];
+  let grupo = null;
+  MANDO.acciones.forEach(a => {
+    if (a.grupo !== grupo) { grupo = a.grupo; filas.push(h('div', {class: 'mapa-grupo'}, grupo)); }
+    const e = porAcc[a.id];
+    const aprende = R && R.directo && R.directo.mando.aprende === a.id;
+    const bA = h('button', {class: 'btn peq'}, aprende ? 'Esperando…' : 'Aprender');
+    bA.addEventListener('click', () => mando({accion: 'aprender', id: a.id}));
+    const bQ = h('button', {class: 'btn peq', 'aria-label': 'Quitar'}, '✕');
+    bQ.disabled = !e;
+    bQ.addEventListener('click', () => mando({accion: 'quitar', id: a.id}));
+    filas.push(h('div', {class: 'mapa-fila' + (aprende ? ' aprende' : '')},
+      h('div', {class: 'crece'}, h('b', {}, a.nombre), h('small', {}, e ? e.control + (e.can != null ? ` · canal ${e.can + 1}` : '') : 'Sin asignar')), bA, bQ));
+  });
+  $('#mapaLista').replaceChildren(...filas);
+}
+function pintarMandoEstado(m) {
+  if (!m) return;
+  const aparatos = (m.aparatos || []).filter(a => a !== 'Tiras LED');
+  const xone = aparatos.filter(a => /xone|\bk[12]\b/i.test(a));
+  const otros = aparatos.filter(a => !xone.includes(a));
+  $('#mandoEstado').textContent = m.error ? 'El MIDI no está disponible' : xone.length ? xone.join(', ') + ': conectada' : 'La Xone:K1 no está conectada';
+  $('#mandoDet').textContent = m.error || (otros.length ? 'Otros aparatos MIDI: ' + otros.join(', ') : (xone.length ? '' : 'Enchúfala por USB a este ordenador: se detecta sola, sin instalar nada.'));
+  $('#bannerAprende').classList.toggle('oculto', !m.aprende);
+  if (m.aprende) {
+    const a = MANDO && MANDO.acciones.find(x => x.id === m.aprende);
+    $('#txtAprende').textContent = `Mueve o pulsa en tu mando el control para «${a ? a.nombre : m.aprende}»…`;
+  }
+  if (m.aviso && m.aviso !== avisoMandoAnt) aviso(m.aviso);
+  avisoMandoAnt = m.aviso;
+  if (aprendiaAnt && !m.aprende) cargarMando();
+  aprendiaAnt = !!m.aprende;
+  $$('#k1 .k1c').forEach(c => c.classList.toggle('toca', !!m.toque && c.dataset.k.split(' ').includes(m.toque)));
+}
+async function mando(cuerpo) {
+  try {
+    const d = await api('api/mando', cuerpo);
+    if (!d.ok) aviso(d.error || 'No se ha podido hacer', true);
+    if (d.mapa && MANDO) { MANDO.mapa = d.mapa; }
+    recibir(d);
+    pintarMando();
+  } catch (e) { aviso('No hay conexión con el ordenador del control', true); }
+}
+function abrirK1(c) {
+  if (!MANDO) return;
+  k1Abierto = c;
+  const mp = mapaPorClave();
+  $('#k1Titulo').textContent = c.nombre || MANDO.controles[c.k] || c.k;
+  $('#k1Desc').textContent = {enc: 'Encoder: gira sin tope y se puede pulsar', pot: 'Potenciómetro', fad: 'Fader', bot: 'Botón', mat: 'Botón de la matriz'}[c.t];
+  const partes = c.t === 'enc' ? [['Al girarlo', c.k, ['giro', 'valor']], ['Al pulsarlo', c.p, ['boton', 'mantener']]]
+    : (c.t === 'pot' || c.t === 'fad') ? [['Al moverlo', c.k, ['valor', 'giro']]]
+    : [['Al pulsarlo', c.k, ['boton', 'mantener']]];
+  $('#k1Selects').replaceChildren(...partes.map(([titulo, clave, tipos]) => {
+    const sel = h('select', {style: 'width:100%'}, h('option', {value: ''}, 'Nada'));
+    const grupos = {};
+    MANDO.acciones.filter(a => tipos.includes(a.tipo)).forEach(a => {
+      if (!grupos[a.grupo]) { grupos[a.grupo] = h('optgroup', {label: a.grupo}); sel.append(grupos[a.grupo]); }
+      grupos[a.grupo].append(h('option', {value: a.id}, /^escena\d+$/.test(a.id) ? `${a.nombre}: ${nombreAccion(a.id)}` : a.nombre));
+    });
+    sel.value = mp[clave] || '';
+    sel.addEventListener('change', () => mando({accion: 'poner', clave, id: sel.value}));
+    return h('div', {class: 'bloque'}, h('div', {class: 'titulo'}, titulo), sel);
+  }), h('p', {class: 'ayuda'}, 'Cada cosa va en un solo control: si ya estaba en otro, se quita de allí.'));
+  $('#veloK1').classList.add('abierto');
+}
+function cerrarK1() { $('#veloK1').classList.remove('abierto'); k1Abierto = null; }
+$('#k1Cerrar').addEventListener('click', cerrarK1);
+$('#veloK1').addEventListener('click', (e) => { if (e.target.id === 'veloK1') cerrarK1(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && k1Abierto) cerrarK1(); });
+$('#btnCancelarAprende').addEventListener('click', () => mando({accion: 'cancelar'}));
+$('#btnMapaFabrica').addEventListener('click', () => {
+  if (confirm('¿Volver al mapa de fábrica de la Xone:K1?\n\nSe pierde lo que hayas cambiado en el mando.')) mando({accion: 'fabrica'}).then(() => aviso('Mapa de fábrica'));
+});
+
+// arranque
+try { const p = localStorage.getItem('pagina'); if (p && $('#p-' + p)) irA(p); } catch (e) {}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) api('api/estado').then(recibir).catch(() => {}); });
+construirFaders();
+sondear();
+</script>
+</body>
+</html>

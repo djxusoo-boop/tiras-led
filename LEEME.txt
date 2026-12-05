@@ -1,0 +1,273 @@
+TIRAS LED · CONTROL DESDE EL MÓVIL, EL MAC, TRAKTOR Y LA XONE:K1
+================================================================
+
+QUÉ HAY AQUÍ
+  Abrir control de tiras.command      doble clic: abre la app (deja la ventana abierta)
+  Subir programa al Arduino.command   doble clic: graba el programa en el Arduino
+  Pasar a la Raspberry.command        doble clic: copia el control a la Raspberry y lo instala
+  control_tiras.py                    el programa (Mac o Raspberry) que habla con el Arduino
+  directo.py                          ritmo, escenas, estrobo, efectos especiales, mando MIDI
+  escenas_fabrica.py                  las 80 escenas de fábrica (5 bancos de 16)
+  efectos_especiales.py               los 16 efectos especiales a ritmo (pasos de semicorchea)
+  mandos_midi.py                      el MIDI (la K1 y el reloj de Traktor), en Mac y en Linux
+  link_ableton.py                     Ableton Link: el ritmo de los Traktor de la red
+  instalar_raspberry.sh               en la Raspberry: lo deja arrancando solo al encenderla
+  lib/                                copia de pyserial, para no tener que instalar nada
+  web/                                la app (se abre sola en el navegador)
+  tiras_control/                      el programa del Arduino (54 efectos + pruebas); se
+                                      compila con -mcall-prologues para que quepa (lo hace
+                                      «Subir programa al Arduino»)
+  directo.json, zonas.json            se crean solos: escenas, mapa del mando, nombres de zonas
+
+CÓMO SE USA
+  1. Enchufa el Arduino al Mac por USB (y la Xone:K1, si la usas).
+  2. Doble clic en «Abrir control de tiras.command». Se abre el navegador con la app.
+  3. En el móvil o el iPad (en la misma WiFi): abre la dirección que sale en la ventana
+     (y en la app, en Ajustes). En Safari: Compartir → Añadir a pantalla de inicio.
+
+  Lo de las tiras se guarda en el Arduino: sin el Mac siguen con los últimos ajustes.
+  Las escenas, los efectos especiales, el mapa de la K1 y el ritmo necesitan el Mac
+  (la ventana abierta) o la Raspberry (mira EN LA RASPBERRY PI, más abajo).
+
+LA APP
+  Directo   80 ESCENAS en 5 BANCOS de 16 (un toque = efectos, colores, zonas, velocidad,
+            ritmo, ráfagas de estrobo y lo que hace la pared, de golpe):
+              A Esenciales  lo de siempre, de tranquilo a fiesta
+              B Estrobos    las 16 con ráfagas de estrobo al ritmo
+              C Ambientes   mundos de colores: arrecife, desierto, cyber, volcán, glitch...
+              D Estilos     una por estilo: chill out, house, techno, reggaetón, rock...
+              E Pared y techo  para tiras en L: vúmetro detrás de la cabina, ráfagas
+                            por el techo hacia ella... (mira TIRAS EN L, más abajo)
+            En cada banco: fila 1 tranquila, fila 2 groove, fila 3 a tope, fila 4 especiales.
+            Las que llevan ⚡ traen estrobo.
+              · Poner: toca una escena.  · Guardar aquí: guarda lo que se ve ahora.
+              · Asignar: toca un botón y elige la escena que quieres en él, de cualquier
+                banco («Ver ahora» la enseña antes; «Poner en A3», por ejemplo, la deja ahí).
+                Ahí también: cambiarle el nombre, dejarlo vacío o volver a la de fábrica.
+                En la K1: pon la escena que te guste, cambia de banco con el encoder de
+                abajo a la izquierda, mantén LAYER y pulsa el botón (si no la has tocado,
+                se copia con su nombre).
+              Solo se guardan los botones que cambias; los demás siguen siendo los de
+              fábrica.
+            FADERS (los mismos que los de la K1, en el mismo orden): brillo · velocidad (en
+            la raya del centro, la normal; dos toques y vuelve ahí) · pulso en cada golpe ·
+            estrobo a ritmo (abajo, nada; cuanto más arriba, más a menudo; arriba, siempre).
+            Arrastra la tapa o toca donde quieras ponerlo.
+            ESCENAS A TIEMPO: la escena que eliges a mano espera al siguiente golpe o al
+            siguiente uno de la música (como el cuantizado de Traktor), para que caiga en
+            su sitio. Elige «Al momento», «En el golpe» (de fábrica) o «En el uno». Mientras
+            espera lleva un borde de puntos y en la K1 parpadea; si te arrepientes, toca
+            otra o la que está puesta. Sin música cambia al momento.
+            EFECTOS ESPECIALES: 16 botones que van encima de la escena, siempre en su sitio
+            del compás (con Traktor o TAP; sin música, a 120 golpes por minuto). Solo apagan
+            o cortan la luz: no gastan más corriente.
+              · Rojos, mientras los mantienes pulsados: Pulso, Tijera, Corcheas, Motor,
+                Cadera, Dembow, Tresillo y Trance (cortes con el ritmo de cada estilo).
+              · Ámbar, un toque y caen solos en su sitio: Hueco (negro en el último golpe y
+                la luz vuelve en el uno), Impacto (estrobo en el siguiente uno), Drop (negro
+                en el último golpe y estrobo en el uno), Ametralla y Redoble (acaban justo
+                en el uno).
+              · Violeta, un toque: Subida 4, Subida 8 y Subida 16 (compases): cortes cada vez
+                más deprisa, la velocidad sube y acaban justo en el uno. Otro toque la quita.
+                Si mueves la velocidad o pones una escena durante la subida, manda lo tuyo.
+              Si mantienes un rojo durante una subida, manda el rojo mientras lo pulsas.
+            RÁFAGAS DE ESTROBO: cortes de estrobo a tiempo con la música, de menos a más: sin
+            estrobo, al final de cada 8 / 4 / 2 compases, al final de cada compás, en los
+            golpes 2 y 4, o siempre (es el fader de estrobo). Cada escena trae las suyas;
+            puedes cambiarlas en directo y guardarlas con la escena.
+            Apagón y Estrobo (mientras los mantienes pulsados) mandan sobre las ráfagas.
+            PARED Y TECHO: lo que hace la pared y hacia dónde van los efectos del techo
+            (mira TIRAS EN L, más abajo).
+            ESCENAS SOLAS: cada 8, 16 o 32 compases pasa sola a la siguiente escena de la
+            misma fila, justo en el uno del compás (con Traktor o TAP; sin música, a 120
+            golpes por minuto). Si eliges una escena a mano, sigue desde esa (y si la eliges
+            poco antes de un cambio, ese cambio se lo salta). Con las tiras apagadas no cambia.
+            La que viene lleva un borde de puntos y en la K1 parpadea en el último compás.
+            AUTOMÁTICO: si en 5 minutos (o 2, o 10; o «No») nadie toca la K1 ni la app y
+            suena música (Traktor, Link o TAP), se ponen solas las escenas solas, para que
+            las luces sigan cambiando mientras pinchas. Si estaba puesta una de la fila 4
+            (subidas, drops), antes pasa a la fila 2, con groove. En cuanto tocas cualquier
+            cosa de la K1 o de la app, se quitan y lo llevas tú. Si la música se para un
+            minuto, también. Sin música no se pone.
+            RITMO DE LA MÚSICA (Traktor, Link, TAP, pulso en cada golpe, cambiar de efecto
+            por frases) y el MANDO.
+  Efectos   54 efectos; los 10 de «Al ritmo de la música» van al golpe. Interruptor =
+            si sale en la lista · botón de ajustes = su duración, velocidad y colores.
+  Colores   13 combinaciones, Al azar, Solo azul y Mis colores (los eliges tú)
+  Tiras     hasta 8 tiras, zigzag o todas igual, orden del cable, sentido, orden de color,
+            PARED Y TECHO (cuántos LED de cada tira van en la pared), ZONAS (grupos de
+            tiras, p. ej. izquierda y derecha) y cómo juegan entre ellas, y pruebas
+  Ajustes   brillo, velocidad, tiempo de cada efecto, LÍMITE DE CORRIENTE, dirección
+            para el móvil y ajustes de fábrica
+
+  IMPORTANTE: pon el límite de corriente en 25 A (Ajustes → Corriente, o el aviso de
+  Directo). Las escenas con mucho blanco pueden pedir más de los 30 A de la fuente;
+  con el límite, el Arduino baja el brillo justo lo necesario solo en esos momentos.
+  (El estrobo no gasta más: apaga y enciende lo que ya se ve.)
+  OJO: el estrobo puede molestar a personas sensibles a la luz que parpadea.
+
+TIRAS EN L: PARED Y TECHO
+  Si cada tira sube un tramo por la pared (detrás de la cabina) y el resto va por el techo,
+  la pared puede ir por su cuenta mientras los efectos van por el techo.
+  1. Tiras, Pared y techo: cuántos LED de cada tira van en la pared, contando desde el
+     inicio (a 30 LED por metro: 1 m = 30, 1,20 m = 36). La pared tiene que estar al inicio
+     de todas las tiras (en el dibujo, abajo; la raya naranja es la esquina). Si te queda
+     al final, pulsa «Dar la vuelta».
+  2. «Probar: pared en rojo y techo en azul»: la esquina sale en blanco. Si el blanco no cae
+     justo en la esquina, sube o baja el número de LED.
+  3. Directo, Pared y techo: lo que hace la pared...
+       Con el techo   la tira entera es una sola: los efectos recorren toda la L
+       Vúmetro        barras que saltan en cada golpe y bajan suave
+       Pulso          la pared entera golpea con el bombo
+       Reflejo        brilla con los colores del techo, más fuerte cerca de la esquina
+       Luz de fondo   luz suave que respira, como un contraluz para el que pincha
+       Estrobo        destellos rápidos al ritmo
+       Apagada        la pared a oscuras
+     ...y hacia dónde van los efectos del techo: «Desde la pared» (salen de la cabina hacia
+     la pista) o «Hacia la pared» (vienen del fondo hacia la cabina). Sin pared puesta, el
+     sentido también vale: desde el inicio o desde el final de las tiras.
+  El vúmetro de la pared sube desde el inicio de cada tira (abajo) hacia la esquina.
+  Ejemplo: 4 tiras de 5 m que empiezan abajo a la derecha, suben 1,20 m por la pared y
+  siguen 3,80 m por el techo; la 2 vuelve del fondo hasta la pared, y así en zigzag. En
+  Tiras: 4 tiras de 150 LED, «Zigzag», «Empieza por la derecha» y 36 LED en la pared.
+  Cada tira tiene sus 1,20 m de pared aunque vayan en zigzag: el programa da la vuelta a
+  la 2 y a la 4, así que el inicio de todas queda abajo, en la pared.
+  Cada escena trae lo suyo: el banco E está hecho para esto y las de los bancos A a D
+  usan la tira entera, como siempre. «Guardar aquí» también guarda la pared y el sentido.
+  En la K1: el potenciómetro de encima del botón Apagón (lo que hace la pared) y el de
+  debajo del botón Apagón (el sentido).
+  Hace falta el programa 4 del Arduino: si la app dice «programa anterior», haz doble clic
+  en «Subir programa al Arduino».
+
+EL RITMO DE TRAKTOR (reloj MIDI)
+  Con el control de tiras abierto, en Traktor:
+  1. Preferences → Controller Manager → Add… → Generic MIDI.
+     In-Port: None. Out-Port: «Traktor Virtual Output» (o «Tiras LED»).
+  2. Preferences → External Sync: elige EXT y marca «Enable MIDI Clock».
+     (En Traktor 2: Preferences → MIDI Clock → «Send MIDI Clock».)
+  3. En el panel Master Clock (sección Global) pulsa el botón play / pause. Si no ves
+     el panel: Preferences → Global Settings → «Show Global Section».
+  4. Si los golpes de luz no caen en el uno del compás, pulsa «Uno» (en la app o en la
+     K1) justo en el primer golpe de un compás.
+  En la app, Directo: arriba sale «Traktor» y los BPM. Si la luz va tarde o pronto
+  respecto a lo que oyes, mueve «Adelantar las luces». Sin Traktor: TAP a cada golpe
+  (el primer toque es el uno) o + / −. «Uno» = lo que suena ahora es el primer golpe.
+  Medio tiempo / Doble: los efectos van a la mitad o al doble de golpes.
+
+VARIOS ORDENADORES EN LA MISMA RED (Ableton Link)
+  Para pinchar con tus amigos, cada uno con su ordenador, y que las luces sigan siempre
+  al que suena:
+  1. Todos al mismo router, en la red principal (la de invitados suele aislar los aparatos
+     y Link no se ve). El Mac del control de las tiras, también.
+  2. En cada Traktor, pulsa LINK (arriba, en la cabecera). Con LINK encendido, el Master
+     Clock de todos va junto: mismo tempo y mismos golpes.
+  3. En cada Traktor: Preferences → Transport → Sync Mode → BeatSync, para que los platos
+     con SYNC sigan el tempo y el golpe de Link.
+  La app lo coge sola: en Directo sale «Link» y cuántos equipos hay. Las luces solo
+  escuchan: nunca cambian el tempo ni salen como un equipo más en Traktor.
+  · Si también llega el reloj MIDI del Traktor de este Mac, manda ese (con LINK encendido,
+    Traktor lo sigue mandando, y es el mismo tempo).
+  · El uno del compás es el de Link. Si no cae donde toca, pulsa «Uno».
+  · Mientras hay Link, TAP y + / − no hacen nada. Para usarlos, apaga «Seguir a Link» en
+    Directo → Ritmo de la música.
+  · Pruébalo antes en casa con el mismo router: los ordenadores, el móvil y el iPad
+    tienen que verse entre ellos.
+
+LA XONE:K1 (se enchufa al Mac por USB; no hay que instalar nada)
+  Mapa de fábrica (canal 15, el que trae la K1):
+    Matriz 4x4 ........ las 16 escenas del banco elegido (verde = la puesta, ámbar = con escena;
+                        parpadea la que espera su golpe y, con escenas solas, la que viene
+                        en el último compás)
+    EXIT .............. la matriz pasa a ser los 16 efectos especiales (EXIT otra vez: las
+                        escenas). Verde = suena; parpadea = esperando su sitio;
+                        rojo = mantener pulsado; ámbar = un toque
+    LAYER + botón ..... guarda en ese botón lo que se ve ahora (parpadea en rojo)
+    Potenciómetro encima del botón Estrobo: segundos por efecto sin música (a la izquierda
+                        del todo, cada efecto lo suyo)
+    Potenciómetro encima del botón Fijo: escenas solas (izquierda = no; luego cada 8,
+                        16 y 32 compases)
+    Potenciómetro encima del botón Encender: escenas a tiempo (izquierda = al momento,
+                        centro = en el golpe, derecha = en el uno)
+    Potenciómetro encima del botón Apagón: lo que hace la pared (izquierda = con el techo;
+                        luego vúmetro, pulso, reflejo, luz de fondo, estrobo y apagada)
+    Potenciómetro debajo del botón Apagón: sentido de los efectos del techo (izquierda =
+                        desde la pared; derecha = hacia la pared)
+    Faders ............ brillo · velocidad (en el centro, la normal) · pulso en cada golpe ·
+                        estrobo a ritmo (abajo nada; cuanto más arriba, más a menudo;
+                        arriba del todo, siempre)
+    Encoders de arriba  efecto ◂▸ · colores ◂▸ · BPM ◂▸ (sin Traktor) · compases por efecto
+      al pulsarlos .... siguiente efecto · colores al azar · TAP · el uno
+    Botones bajo los potenciómetros:
+      fila 1 .......... apagón (mantener) · estrobo (mantener) · efecto fijo · encender/apagar
+      fila 2 .......... zonas: todas juntas · por turnos · iguales · ambiente
+      fila 3 .......... medio tiempo · normal · doble · velocidad al ritmo
+    Encoder abajo izq.  banco de escenas, de la A a la E (pulsar: parar el ritmo de TAP)
+    Encoder abajo der.  adelantar / retrasar las luces (pulsar: escenas solas sí / no)
+    Los otros 7 potenciómetros quedan libres.
+  Para cambiar algo: en la app, Directo → toca el control en el dibujo de la K1 y elige.
+  Otro mando MIDI: «Otro mando MIDI: aprender» → Aprender → mueve el control.
+  Si la K1 también está en el Controller Manager de Traktor, quítala de ahí (si no,
+  sus botones harían cosas en los dos sitios).
+
+EN LA RASPBERRY PI, SIN EL MAC (Kali o Raspberry Pi OS)
+  La Raspberry hace lo mismo que el Mac: la app, las escenas, los efectos especiales, la K1
+  y el ritmo de los Traktor de la red por Link (o TAP). Lo único que no tiene es el reloj
+  MIDI de Traktor, porque Traktor no va en la Raspberry: con Link no hace falta.
+  Mejor una Raspberry Pi 4; la Zero W va muy justa.
+  Ponerla (una vez, mejor en casa):
+  1. Enciende la Raspberry en tu WiFi y enchúfale el Arduino (y la K1) por USB.
+  2. En el Mac, doble clic en «Pasar a la Raspberry.command». Te pide la dirección de la
+     Raspberry (kali.local, o su IP), el usuario (en Kali: kali) y su contraseña, que
+     escribes tú; si la pide otra vez, es la misma (es para sudo). Copia esta carpeta a
+     la carpeta tiras_led de la Raspberry y lo instala.
+     Sin el Mac: copia esta carpeta a la Raspberry y, dentro de ella, en un terminal:
+         sudo bash instalar_raspberry.sh
+  3. Ya está: arranca solo cada vez que la enciendas (sin pantalla y sin abrir nada) y, si
+     algo falla, se vuelve a poner en marcha solo. En el iPad o el móvil abre
+     http://kali.local:8080 (o la dirección que sale al instalar, que también está en la
+     app, en Ajustes): con el nombre .local es la misma en casa y en la fiesta.
+  · Para actualizarla, otra vez «Pasar a la Raspberry.command». Si la Raspberry ya tiene
+    escenas guardadas, pregunta si las cambias por las del Mac: con Intro se quedan las
+    suyas; si dices que sí, antes guarda una copia en tiras_led/copia_FECHA.
+  · Las escenas que guardes con la app se guardan en la Raspberry, no en el Mac.
+  · El Arduino solo puede estar en un sitio: si usas la Raspberry, cierra el control del Mac.
+  · Ver lo que hace:          journalctl -u tiras-led -f
+    Pararlo un rato:          sudo systemctl stop tiras-led   (start para arrancarlo)
+    Quitar el arranque solo:  sudo bash instalar_raspberry.sh quitar
+  · El instalador además: da permiso para el Arduino y la K1, enciende el nombre .local,
+    quita el ahorro de energía de la WiFi y apaga el puente MIDI del sonido del escritorio
+    (PipeWire), que si no se queda la K1 mientras hay una sesión abierta. Si el puerto
+    8080 está ocupado (Burp, por ejemplo), usa el siguiente libre: mira la dirección.
+  · Kali: cambia la contraseña de fábrica (passwd), que en la fiesta la red la ve mucha
+    gente. Los invitados, mejor en la red de invitados del router. Y no actualices Kali
+    justo antes de una fiesta.
+  · Está probado en el Mac imitando la Raspberry, no en una de verdad: pruébalo en casa,
+    con el mismo router, antes de la fiesta.
+
+SI ALGO FALLA
+  · «Puerto ocupado»: cierra el monitor serie del Arduino IDE y otras ventanas del control.
+  · «El Arduino no contesta» o «programa anterior»: «Subir programa al Arduino».
+  · El móvil no abre la dirección: tiene que estar en la misma WiFi que el Mac.
+    Si macOS pregunta si permite conexiones entrantes a Python, di que sí.
+  · No sale «Traktor» en Directo: revisa el Out-Port y que el reloj esté en play.
+  · No sale «Link» en Directo: mira que LINK esté encendido en Traktor, que «Seguir a Link»
+    esté encendido en la app y que todos estén en la misma red (no en la de invitados).
+  · La K1 no hace nada: mira en Directo si sale «conectada»; desenchufa y enchufa.
+  · «Pasar a la Raspberry» no conecta: si kali.local no va, usa la IP de la Raspberry (sale
+    en la lista de aparatos del router). Tiene que estar en la misma red y con SSH encendido
+    (en la Raspberry: sudo systemctl enable --now ssh). Si sale «REMOTE HOST IDENTIFICATION
+    HAS CHANGED», es que has reinstalado la Raspberry: en un terminal del Mac,
+    ssh-keygen -R kali.local (o la IP), y vuelve a probar.
+  · En la Raspberry no aparece el Arduino: desenchúfalo y enchúfalo. Si el instalador avisó
+    de brltty: sudo apt remove brltty.
+  · En la Raspberry la K1 sale «lo está usando otro programa»: reinicia la Raspberry (lo
+    que lo arregla vale desde el siguiente arranque).
+  · La pared no hace nada distinto: en Tiras, Pared y techo, di cuántos LED van en la pared;
+    y en Directo elige lo que hace (con «Con el techo» va con los efectos).
+  · Las tiras fallan al final: lleva +5V y GND de la fuente también al final
+    (y al medio) de cada tira, o pon un límite de corriente en Ajustes.
+
+CONEXIÓN
+  Pin 6 del Arduino → DI de la primera tira. GND del Arduino al GND de la fuente.
+  BI de la primera tira → GND. Botón opcional entre el pin 2 y GND
+  (pulsar = siguiente efecto, mantener 1,5 s = solo azul / colores).

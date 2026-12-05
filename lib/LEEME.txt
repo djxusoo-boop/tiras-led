@@ -1,0 +1,6 @@
+Aquí va una copia de pySerial 3.5 (la librería que habla con el Arduino por USB),
+tal cual, para que el control funcione aunque no esté instalada (por ejemplo en la
+Raspberry, sin internet). Si el ordenador ya la tiene instalada, se usa la suya.
+
+pySerial: https://github.com/pyserial/pyserial
+(C) 2001-2020 Chris Liechti. Licencia BSD-3-Clause (la nota de copyright va en cada archivo).
