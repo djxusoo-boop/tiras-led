@@ -1595,6 +1595,7 @@ ACCIONES = [
     ('zonasmodo', 'Zonas: juntas, turnos, iguales, al revés, ambiente', 'valor', 'Zonas'),
     ('ritmox', 'Ritmo: medio tiempo, normal, doble', 'valor', 'Ritmo'),
     ('estela', 'Estela: lo que se estiran los efectos al pasar (izquierda: la de cada efecto)', 'valor', 'Efectos'),
+    ('oido', 'Oído: la música cambia las escenas (izquierda: no; derecha: sí)', 'valor', 'Escenas'),
     ('bancoabs', 'Banco de escenas (de la A a la última)', 'valor', 'Escenas'),
     ('tap', 'TAP (toca a cada golpe)', 'boton', 'Ritmo'),
     ('uno', 'El uno (primer golpe del compás)', 'boton', 'Ritmo'),
@@ -1656,7 +1657,8 @@ def mapa_k1():
     cc(9, 'tema')                                        # fila 2: colores, zonas y ritmo
     cc(10, 'zonasmodo')
     cc(11, 'ritmox')
-    cc(13, 'estela')                                     # fila 3: lo que se estiran los efectos
+    cc(13, 'estela')
+    cc(14, 'oido')                                       # fila 3: el oído (la música manda)                                     # fila 3: lo que se estiran los efectos
     cc(12, 'bancoabs')                                   # fila 3, a la izquierda: el banco de escenas
     nota(14, 'auto')                                     # pulsar el encoder de abajo a la derecha
     cc(20, 'banco', rel=True)                            # encoders de abajo
@@ -1982,6 +1984,11 @@ class Mando:
             if e != getattr(self, '_estela', None):
                 self._estela = e
                 self.cola.pedir('S', f'S {e}')
+        elif acc == 'oido' and getattr(self, 'oido', None):
+            on = v >= 64
+            if on != self.oido.activo:
+                self.oido.poner(on)
+                self.aviso = ('Oído ' + ('encendido: la música cambia las escenas' if on else 'apagado'), time.time())
         elif acc == 'ritmox':                              # tercios: medio, normal, doble
             self.ritmo.poner_mult((0.5, 1, 2)[min(2, v * 3 // 128)])
         elif acc == 'bancoabs':
@@ -2345,6 +2352,9 @@ class Directo:
         self.ritmo.link = self.link
         self.mando.salida = self.midi
         self.estrobo = Estrobo(ard, error_cls, self.ritmo)     # con el reloj del MIDI ya puesto
+        import oido                                 # el oído: la música por la tarjeta de sonido
+        self.oido = oido.Oido(self)
+        self.mando.oido = self.oido
         self.escenas.estrobo = self.mando.estrobo = self.estrobo
         self.estrobo.escenas = self.escenas
         self.cola.estrobo = self.ritmo.estrobo = self.estrobo
@@ -2384,7 +2394,7 @@ class Directo:
 
     def resumen(self):
         p = self.escenas.pendiente
-        return {'ritmo': self.ritmo.resumen(), 'escena': self.escenas.activa, 'verEscenas': self.escenas.ver,
+        return {'oido': self.oido.resumen(), 'ritmo': self.ritmo.resumen(), 'escena': self.escenas.activa, 'verEscenas': self.escenas.ver,
                 'pendiente': p[0] if p else None, 'atiempo': self.escenas.atiempo,
                 'banco': self.escenas.banco, 'estrobo': self.estrobo.resumen(), 'piloto': self.piloto.resumen(),
                 'automatico': self.automatico.resumen(),

@@ -292,3 +292,9 @@ NOVEDADES (5 de diciembre de 2026)
     al revés o reflejando el color. Las escenas pueden llevar «tiras» (grupo de cada tira).
   - La pared, si la eliges tú a mano (app o potenciómetro de encima de Apagón), se queda
     aunque cambie la escena. Para que vuelvan a mandar las escenas, elige «Con el techo».
+  - EL OÍDO: la música cambia las escenas sola. Conecta la salida REC de la Pioneer a la
+    entrada A de la Traktor Audio 6 (interruptor en LÍNEA) y la Audio 6 por USB a la
+    Raspberry. En el bajón pone una escena tranquila, en el subidón «Subida» y en el drop
+    «Drop». Se enciende y apaga con el potenciómetro 3 de la fila 3 de la Xone.
+  - Xone: perillas nuevas de colores, forma, ritmo, banco, estela y oído (ver la chuleta).
+

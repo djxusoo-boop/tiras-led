@@ -99,3 +99,53 @@ Ojo: si bajas el número de tiras o LED, los que sobran se quedan con su última
 - El Arduino solo puede estar conectado a un ordenador: si usas la Raspberry, cierra el control del Mac.
 - Para subir otro programa al Arduino: «Subir programa al Arduino.command» (Mac, con arduino-cli).
 - Todo el texto de la app y del LEEME va en español, claro y sin tecnicismos: lo usa un DJ en directo.
+
+## Lo nuevo del 5 de diciembre de 2026 (léelo antes de tocar nada)
+
+**Memoria del Arduino Uno: 99 % (quedan ~14 bytes).** No cabe nada nuevo en el firmware.
+Todo lo que se pueda, hacedlo en la Raspberry (Python). Para más efectos: pasar a un Arduino
+Mega 2560 (el programa ya compila para el Mega; hay que mover los pines de datos).
+Compilar SIEMPRE con `-mcall-prologues` (ver más arriba) o no cabe.
+
+### Firmware (tiras_control/)
+- Curva de luz gamma 1,7 (`GAMMA[64]` en el .ino): más contraste y estelas más bonitas.
+- Orden nueva `S n` (0-240): estelas más largas en todos los efectos (`estela` en `fundirTira`).
+  Vive en RAM: al reiniciar el Arduino vuelve a 0.
+- La velocidad propia de cada efecto (`X n dur tema vel`) es ahora un **% de la general**
+  (`velDe()`). Las de cada efecto se igualaron con `velocidades.py` (las guarda la EEPROM).
+- 13 vúmetros de color para la pared (`VU_COL`, estilos 0-4) y el modo de pared `Chispas`.
+  La bola de pico es blanca y se queda ~2,5 s.
+- Temas de color (`TEMAS`) rehechos con colores vecinos (degradados). La lista de la web
+  (`TEMAS` en web/index.html) tiene que ser igual.
+- El pulso (fader 3, «flash») funciona también sin música, con el reloj propio.
+
+### Servidor (Python)
+- `escenas_fabrica.py`: 7 bancos (A-G). F «Tiras y tramos», G «Juegos de tiras».
+  Campo nuevo opcional `tiras`: grupo (0-2) de cada tira; con `zonas` 1-4 cada grupo hace
+  su juego (alternas, parejas, fuera/dentro). Al salir de esas escenas se vuelve a los grupos
+  de antes (`Escenas.zonas_base`). Casi todas las escenas van con colores al azar (tema 0).
+- Pared fija: si eliges la pared a mano (Xone o web), las escenas no la cambian
+  (`Escenas.pared_fija`); elegir «Con el techo» devuelve el mando a las escenas.
+- **`oido.py` (nuevo):** escucha la música por una tarjeta de sonido con `arecord`
+  (salida REC de la Pioneer DJM-900 Nexus -> entrada A de la Traktor Audio 6 en LÍNEA ->
+  USB a la Raspberry). Detecta pegadas (bombo), bajón, subidón y drop, y pone las escenas
+  de `ESCENAS` (por nombre). Si nadie manda el ritmo, el bombo hace de TAP.
+  Probado con audio sintético (prueba en `oido.py`, función `_analizar`); **falta probarlo
+  con la Audio 6 de verdad**: ajustar umbrales (2.2, 0.35, 0.7, 1.6) con música real.
+  Estado en `/api/estado` -> `directo.oido`. Encender/apagar: potenciómetro 3 de la fila 3
+  de la Xone, o `POST /api/mando {"accion":"oido","valor":1}`.
+- Xone: potenciómetros nuevos (colores, forma/zonas, ritmo, banco, estela, oído). La chuleta
+  está en `chuleta_xone_k1.html`. Queda libre el potenciómetro 4 de la fila 3.
+
+### Puente Traktor (puente/puente_traktor.py, en el Mac)
+macOS no deja salir el Link de Traktor a la red si Traktor no tiene el permiso «Red local».
+El puente lee el Link dentro del Mac y manda a la Raspberry el tempo y el uno
+(`/api/ritmo`). Se arranca con `python3 puente/puente_traktor.py 192.168.1.135`.
+Lo ideal es dar el permiso a Traktor y no usar el puente.
+
+### Ideas pendientes
+- Probar y afinar el oído con la Audio 6 y música hardcore (~175 golpes por minuto).
+- Que el oído también dispare flash/estrobo en cada pegada en el drop.
+- Botón de la web para el oído y verlo (nivel, estado) en la pantalla Directo.
+- Arduino Mega: más efectos, estela guardada, soltar apagón/estrobo si se cae la Raspberry.
+

@@ -604,6 +604,9 @@ def en_directo(ruta, datos):
             raise ValueError('Acción no válida')
         return {'aviso': aviso} if aviso else None
     m = DIRECTO.mando
+    if accion == 'oido':                           # el oído: la música cambia las escenas
+        DIRECTO.oido.poner(bool(datos.get('valor')))
+        return None
     if accion == 'aprender':
         m.aprender(str(datos.get('id')))
     elif accion == 'cancelar':
