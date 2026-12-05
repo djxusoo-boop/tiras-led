@@ -1591,6 +1591,11 @@ ACCIONES = [
      'Pared y techo'),
     ('sentidocambiar', 'Cambiar el sentido de los efectos', 'boton', 'Pared y techo'),
     ('pulso', 'Pulso en cada golpe', 'valor', 'Ritmo'),
+    ('tema', 'Colores: al azar (a la izquierda) y los 13 temas', 'valor', 'Colores'),
+    ('zonasmodo', 'Zonas: juntas, turnos, iguales, al revés, ambiente', 'valor', 'Zonas'),
+    ('ritmox', 'Ritmo: medio tiempo, normal, doble', 'valor', 'Ritmo'),
+    ('estela', 'Estela: lo que se estiran los efectos al pasar (izquierda: la de cada efecto)', 'valor', 'Efectos'),
+    ('bancoabs', 'Banco de escenas (de la A a la última)', 'valor', 'Escenas'),
     ('tap', 'TAP (toca a cada golpe)', 'boton', 'Ritmo'),
     ('uno', 'El uno (primer golpe del compás)', 'boton', 'Ritmo'),
     ('bpm', 'BPM fino (sin Traktor)', 'giro', 'Ritmo'),
@@ -1648,6 +1653,11 @@ def mapa_k1():
     cc(7, 'atiempo')                                     # potenciómetro encima del botón Encender
     cc(4, 'pared')                                       # potenciómetro encima del botón Apagón
     cc(8, 'sentido')                                     # el de debajo (fila 2, a la izquierda)
+    cc(9, 'tema')                                        # fila 2: colores, zonas y ritmo
+    cc(10, 'zonasmodo')
+    cc(11, 'ritmox')
+    cc(13, 'estela')                                     # fila 3: lo que se estiran los efectos
+    cc(12, 'bancoabs')                                   # fila 3, a la izquierda: el banco de escenas
     nota(14, 'auto')                                     # pulsar el encoder de abajo a la derecha
     cc(20, 'banco', rel=True)                            # encoders de abajo
     cc(21, 'ajuste', rel=True)
@@ -1956,6 +1966,29 @@ class Mando:
             self._poner_pared(min(len(PARED) - 1, v * len(PARED) // 128))
         elif acc == 'sentido':                             # izquierda: desde la pared; derecha: hacia ella
             self._poner_sentido(1 if v >= 64 else 0)
+        elif acc == 'tema':                                # izquierda: al azar; luego los 13 temas
+            t = min(13, v * 14 // 128)
+            if t != self._val('t'):
+                self._poner('t', t)
+                self.cola.pedir('T', f'T {t}')
+                self.aviso = ('Colores: ' + ('al azar' if not t else f'tema {t}'), time.time())
+        elif acc == 'zonasmodo':
+            z = min(4, v * 5 // 128)
+            if z != self._val('zm'):
+                self._poner('zm', z)
+                self.cola.pedir('Z', f'Z {z}')
+        elif acc == 'estela':                              # izquierda: la de cada efecto; derecha: muy larga
+            e = 0 if v < 4 else round(v * 240 / 127)
+            if e != getattr(self, '_estela', None):
+                self._estela = e
+                self.cola.pedir('S', f'S {e}')
+        elif acc == 'ritmox':                              # tercios: medio, normal, doble
+            self.ritmo.poner_mult((0.5, 1, 2)[min(2, v * 3 // 128)])
+        elif acc == 'bancoabs':
+            b = min(len(BANCOS) - 1, v * len(BANCOS) // 128)
+            if b != self.escenas.banco:
+                self.escenas.poner_banco(b)
+                self.aviso = (f'Banco {LETRAS[b]}: {BANCOS[b]}', time.time())
 
     def _valor_rel(self, acc, d):
         if acc == 'brillo':

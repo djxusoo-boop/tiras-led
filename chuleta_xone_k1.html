@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chuleta Xone:K1</title>
+<style>
+body{margin:0;background:#111318;color:#eef0f4;font:16px/1.45 -apple-system,system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:22px 14px 40px}
+h1{font-size:30px;margin:0 0 4px}h2{font-size:18px;margin:22px 0 8px;color:#9fb4ff}
+.fila{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.c{background:#1d2129;border:1px solid #2d3340;border-radius:12px;padding:10px;min-height:64px}
+.c b{display:block;font-size:15px}.c small{color:#a9b0bd;font-size:13px}
+.m .c{background:#16261c;border-color:#2c5a3c}
+.n{color:#ffd166;font-weight:700}
+p{color:#c3c8d2}
+@media print{body{background:#fff;color:#000}.c{background:#fff;border-color:#999}.c small,p{color:#333}h2{color:#000}}
+</style></head><body><main>
+<h1>Chuleta Xone:K1 · tiras LED</h1>
+<p>Mapa de fábrica. Funciona en cualquier canal MIDI. Se puede cambiar en la app: Directo, dibujo de la K1.</p>
+
+<h2>Encoders de arriba (girar · pulsar)</h2>
+<div class="fila">
+<div class="c"><b>Efecto ◂▸</b><small>pulsar: siguiente efecto</small></div>
+<div class="c"><b>Colores ◂▸</b><small>pulsar: colores al azar</small></div>
+<div class="c"><b>Golpes por minuto ◂▸</b><small>sin Traktor · pulsar: TAP</small></div>
+<div class="c"><b>Compases por efecto</b><small>pulsar: marcar el uno</small></div>
+</div>
+
+<h2>Potenciómetros (3 filas de 4)</h2>
+<div class="fila">
+<div class="c"><b>Pared</b><small>con el techo, vúmetros, pulso, reflejo, fondo, estrobo, chispas</small></div>
+<div class="c"><b>Segundos por efecto</b><small>a la izquierda: cada efecto lo suyo</small></div>
+<div class="c"><b>Escenas solas</b><small>no · cada 8 · 16 · 32 compases</small></div>
+<div class="c"><b>Escenas a tiempo</b><small>al momento · en el golpe · en el uno</small></div>
+<div class="c"><b>Sentido</b><small>desde la pared · hacia la pared</small></div>
+<div class="c"><b>Colores</b><small>izquierda: cambian solos · luego los 13 temas</small></div>
+<div class="c"><b>Forma (zonas)</b><small>juntas · turnos · iguales · al revés · ambiente</small></div>
+<div class="c"><b>Ritmo</b><small>medio tiempo · normal · doble</small></div>
+<div class="c"><b>Banco de escenas</b><small>de la A a la G</small></div>
+<div class="c"><b>Estela</b><small>lo que se estiran los efectos al pasar · izquierda: normal</small></div>
+<div class="c"><small>libre</small></div><div class="c"><small>libre</small></div>
+</div>
+
+<h2>Botones bajo los potenciómetros</h2>
+<div class="fila">
+<div class="c"><b>Apagón</b><small>mientras lo mantienes</small></div>
+<div class="c"><b>Estrobo</b><small>mientras lo mantienes</small></div>
+<div class="c"><b>Efecto fijo</b><small>se queda en el que suena</small></div>
+<div class="c"><b>Encender / apagar</b></div>
+<div class="c"><b>Zonas: juntas</b></div><div class="c"><b>Por turnos</b></div><div class="c"><b>Iguales</b></div><div class="c"><b>Ambiente</b></div>
+<div class="c"><b>Medio tiempo</b></div><div class="c"><b>Normal</b></div><div class="c"><b>Doble</b></div><div class="c"><b>Velocidad al ritmo</b></div>
+</div>
+
+<h2>Matriz 4 × 4</h2>
+<div class="fila m">
+<div class="c"><b>16 escenas</b><small>del banco elegido</small></div>
+<div class="c"><b>Verde</b><small>la que suena · ámbar: con escena</small></div>
+<div class="c"><b>Parpadea</b><small>espera su golpe, o es la siguiente de escenas solas</small></div>
+<div class="c"><b>LAYER + botón</b><small>guarda ahí lo que se ve</small></div>
+</div>
+<p><span class="n">EXIT</span>: la matriz pasa a los 16 efectos especiales (rojo = mantener, ámbar = un toque). EXIT otra vez: escenas.</p>
+
+<h2>Abajo</h2>
+<div class="fila">
+<div class="c"><b>Encoder izquierdo</b><small>banco de escenas A a E · pulsar: parar el TAP</small></div>
+<div class="c"><b>Encoder derecho</b><small>adelantar / retrasar las luces · pulsar: escenas solas sí / no</small></div>
+<div class="c"><b>LAYER</b><small>mantener para guardar</small></div>
+<div class="c"><b>EXIT</b><small>escenas / efectos especiales</small></div>
+</div>
+
+<h2>Faders (de izquierda a derecha)</h2>
+<div class="fila">
+<div class="c"><b>1 · Brillo</b></div>
+<div class="c"><b>2 · Velocidad</b><small>centro = normal</small></div>
+<div class="c"><b>3 · Flash</b><small>golpe de luz en cada golpe, más fuerte cuanto más arriba</small></div>
+<div class="c"><b>4 · Estrobo a ritmo</b><small>abajo nada · arriba siempre</small></div>
+</div>
+</main></body></html>

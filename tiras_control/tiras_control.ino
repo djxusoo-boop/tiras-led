@@ -548,6 +548,7 @@ void procesar() {
               pedido = a; if (cfg.modo == 2) cfg.fijo = a;
               prueba = 0; saltar = true; break;
     case 'N': siguientePedido = true; prueba = 0; saltar = true; break;
+    case 'S': if (a < 0) MAL; estela = limitar(a, 0, 240); break;   // S n: estelas mas largas (0 = normal)
     case 'T': if (a < 0 || a > 15) MAL; elegirColores(a); break;
     case 'C': {
       uint8_t nuevo[4][3];

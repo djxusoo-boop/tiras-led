@@ -196,7 +196,9 @@ void campana(int t, int16_t pos16, uint8_t radio, uint8_t c) {
     poner(t, i, cuad(v), c);
   }
 }
+uint8_t estela = 0;              // perilla de la Xone: 0 = la estela de cada efecto; mas = mas larga
 void fundirTira(uint8_t t, uint8_t k) {
+  k += (uint16_t)(255 - k) * estela >> 8;
   uint8_t *p = luz[t];
   for (uint8_t i = 0; i < nL; i++) {
     uint8_t x = p[i];
