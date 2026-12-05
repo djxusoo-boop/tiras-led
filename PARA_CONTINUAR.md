@@ -162,6 +162,13 @@ Lo ideal es dar el permiso a Traktor y no usar el puente.
 5. **Repasar las velocidades** de cada efecto a 175 golpes por minuto (`velocidades.py`, % de la
    general; se cambian también en la app, hoja de cada efecto).
 
+6. **Colores sólidos y sus escenas** (lo pidió el usuario): efecto «Color sólido» (todas las
+   tiras de un color fijo), «Sólido alterno» (tiras pares/impares o pared/techo en dos colores que
+   se cambian en cada golpe o compás) y «Fundido» (pasa suave de un color del tema al siguiente).
+   En el Uno no caben (quedan ~14 bytes): hay que liberar sitio (quitar un efecto poco usado o
+   compactar) o pasar al Mega. Luego, un banco H «Sólidos» con escenas: rojo, azul, morado,
+   blanco cálido, alterno rojo/azul, alterno al golpe, fundido lento, fundido al compás.
+
 **Con un Arduino Mega 2560** (en el Uno no cabe nada más):
 - Vúmetros con el volumen real (orden nueva que mande el nivel del oído a `vu[]`).
 - Efectos nuevos y degradados de más de 4 colores (más bits por LED).
