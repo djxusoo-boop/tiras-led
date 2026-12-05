@@ -221,6 +221,8 @@ bool sigue() {
 // canal (0 R, 1 G, 2 B) que va en cada uno de los 3 bytes de cada LED
 const uint8_t ORDENES[6][3] PROGMEM = {{1, 0, 2}, {0, 1, 2}, {2, 0, 1}, {0, 2, 1}, {1, 2, 0}, {2, 1, 0}};
 uint8_t PALFP[16];    // la de la pared con vumetro de color (igual que PALF)
+// Curva de luz (gamma 1,7): mas contraste, negros mas negros y estelas que se apagan con gracia
+const uint8_t GAMMA[64] PROGMEM = {0,1,1,1,2,3,5,6,8,9,11,13,15,17,20,22,25,28,30,33,36,39,43,46,49,53,57,60,64,68,72,76,81,85,89,94,98,103,108,113,118,123,128,133,139,144,149,155,161,166,172,178,184,190,196,202,209,215,222,228,235,241,248,255};
 uint8_t PALF[16];     // paleta ya ordenada para el cable y con el brillo (4 bytes por color, el 4o sin uso)
 
 void enviarTodo() {
@@ -251,10 +253,10 @@ void enviarTodo() {
   for (uint8_t k = 0; k < 3; k++) {
     uint8_t canal = pgm_read_byte(&ORDENES[cfg.orden][k]);
     for (uint8_t c = 0; c < 4; c++) PALF[c * 4 + k] = (PAL[c][canal] * m) >> 8;
-    if (modoPared >= P_VU0 && !prueba)           // la pared con sus propios colores
+    if (ES_VU && !prueba)           // la pared con sus propios colores
       for (uint8_t c = 0; c < 4; c++) PALFP[c * 4 + k] = (pgm_read_byte(&VU_COL[modoPared - P_VU0][c * 3 + canal]) * m) >> 8;
   }
-  const uint8_t *palPared = (modoPared >= P_VU0 && !prueba) ? PALFP : PALF;
+  const uint8_t *palPared = (ES_VU && !prueba) ? PALFP : PALF;
 
   // --- envio: las tiras en el orden del cable ---
   // Cada tira en dos tramos: la pared (los nPared primeros LED desde el inicio) y el lienzo
@@ -275,7 +277,7 @@ void enviarTodo() {
         // calculos minimos entre LED y LED (la linea no debe quedarse baja mucho rato)
         uint8_t x = *p; p += paso;
         const uint8_t *c = (lienzo ? PALF : palPared) + (__builtin_avr_swap(x) & 0x0C);   // color = 2 bits altos (x4)
-        uint8_t v = x << 2;                                      // intensidad 0-252
+        uint8_t v = pgm_read_byte(&GAMMA[x & 63]);              // intensidad 0-255 con la curva
         uint8_t b0 = (uint16_t)c[0] * v >> 8;
         uint8_t b1 = (uint16_t)c[1] * v >> 8;
         uint8_t b2 = (uint16_t)c[2] * v >> 8;

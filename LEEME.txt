@@ -129,6 +129,7 @@ TIRAS EN L: PARED Y TECHO
                       unos 2,5 segundos y luego cae despacio. Estilos: degradado (amatista,
                       ámbar, turquesa), espejo desde el centro (esmeralda, champán, lavanda),
                       chispas (rubí, fuego) y a puntos (hielo, océano).
+       Chispas        chispas de colores que estallan en cada golpe y se apagan poco a poco
      ...y hacia dónde van los efectos del techo: «Desde la pared» (salen de la cabina hacia
      la pista) o «Hacia la pared» (vienen del fondo hacia la cabina). Sin pared puesta, el
      sentido también vale: desde el inicio o desde el final de las tiras.

@@ -347,7 +347,9 @@ const uint8_t VU_COL[VU_N][13] PROGMEM = {
   {0x5B,0x21,0xB6, 0x81,0x8C,0xF8, 0xDD,0xD6,0xFE, 0xFF,0xFF,0xFF, 2},   // lavanda: espejo
   {0x06,0x5F,0x46, 0x0D,0x94,0x88, 0x2D,0xD4,0xBF, 0xFF,0xFF,0xFF, 4},   // oceano: a puntos
 };
-#define P_MODOS (P_VU0 + VU_N)                // P_SIGUE: no va por su cuenta (el efecto usa la tira entera)
+#define P_CHISPAS (P_VU0 + VU_N)              // chispas de colores que estallan en cada golpe
+#define ES_VU (modoPared >= P_VU0 && modoPared < P_CHISPAS)
+#define P_MODOS (P_CHISPAS + 1)                // P_SIGUE: no va por su cuenta (el efecto usa la tira entera)
 uint8_t modoPared = P_SIGUE;
 uint8_t vu[MAX_TIRAS];           // altura del vumetro (o fuerza del reflejo) de cada tira
 uint8_t golpePared = 0;          // el ultimo golpe que ha visto la pared
@@ -396,7 +398,10 @@ void pintarPared() {
   else if (modoPared == P_ESTROBO) x = (f & 32) ? 0 : 0xFF;                            // 4 destellos por golpe, color 3
   for (uint8_t q = 0; q < nTiras; q++) {
     uint8_t *d = tiraMem(q);
-    if (modoPared >= P_VU0) {                       // vumetro de color: lo mismo, con su bola que cae despacio
+    if (modoPared == P_CHISPAS) {                   // chispas: se apagan poco a poco y estallan en el golpe
+      for (uint8_t i = 0; i < nPared; i++) d[i] = (d[i] & 63) > 3 ? d[i] - 3 : 0;
+      for (uint8_t k = f < 40 ? 3 : 1; k; k--) if (azar(255) > f) d[azar(nPared)] = (azar(4) << 6) | 63;
+    } else if (ES_VU) {                             // vumetro de color: lo mismo, con su bola que cae despacio
       if (nuevo) vu[q] = (uint16_t)nPared * (((nGolpe & 3) ? 110 : 190) + azar(66)) >> 8;
       vuColor(q, d, (uint16_t)vu[q] * (255 - f) >> 8, pgm_read_byte(&VU_COL[modoPared - P_VU0][12]));
     } else if (modoPared == P_VUMETRO) {            // cada golpe, una altura al azar (en el uno, mas alta)

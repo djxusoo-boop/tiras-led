@@ -1348,7 +1348,7 @@ function maxPa(nl) { return Math.max(0, nl - 8); }
 
 // Pared y techo (programa 4 del Arduino): W pared modo sentido. Lo último que se pide manda un momento.
 const PARED = ['Con el techo', 'Vúmetro', 'Pulso', 'Reflejo', 'Luz de fondo', 'Estrobo', 'Apagada',
-  'Vú amatista', 'Vú cobalto', 'Vú esmeralda', 'Vú rubí', 'Vú ámbar', 'Vú orquídea', 'Vú champán', 'Vú turquesa', 'Vú atardecer', 'Vú hielo', 'Vú fuego', 'Vú lavanda', 'Vú océano'];
+  'Vú amatista', 'Vú cobalto', 'Vú esmeralda', 'Vú rubí', 'Vú ámbar', 'Vú orquídea', 'Vú champán', 'Vú turquesa', 'Vú atardecer', 'Vú hielo', 'Vú fuego', 'Vú lavanda', 'Vú océano', 'Chispas'];
 const PW = {pa: 0, mp: 0, se: 0};
 function paredActual() {
   if (S && !tocando('pared')) { PW.pa = +S.pa || 0; PW.mp = +S.mp || 0; PW.se = S.se ? 1 : 0; }
