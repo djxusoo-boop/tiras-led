@@ -354,7 +354,7 @@ ESCENAS_FABRICA = [
      'zonas': 0, 'vel': 100, 'pulso': 50, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
      'pared': 0, 'sentido': 0},
     {'nombre': 'Cuatro tiempos', 'desc': 'La tira en 4 tramos: un tramo por golpe', 'color': '#b6ff00',
-     'efectos': ['efCuatroTiempos', 'efSubida'], 'modo': 1, 'tema': 0,
+     'efectos': ['efTramos', 'efCuatroTiempos', 'efSubida'], 'modo': 1, 'tema': 0,
      'zonas': 0, 'vel': 100, 'pulso': 60, 'frase': 8, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
      'pared': 1, 'sentido': 0},
     {'nombre': 'Barrido al golpe', 'desc': 'Una franja cruza las tiras en cada golpe, por la pared y el techo', 'color': '#22d3ee',
@@ -363,11 +363,11 @@ ESCENAS_FABRICA = [
      'pared': 0, 'sentido': 1},
     # fila 3: a tope
     {'nombre': 'Ráfaga de tiras', 'desc': 'Tira a tira muy rápido, con estrobo cada compás', 'color': '#ff0033',
-     'efectos': ['efPersecucion', 'efAlternas', 'efGolpes'], 'modo': 0, 'tema': 0,
+     'efectos': ['efTramos', 'efPersecucion', 'efAlternas', 'efGolpes'], 'modo': 0, 'tema': 0,
      'zonas': 0, 'vel': 140, 'pulso': 120, 'frase': 2, 'velRitmo': 1, 'dur': 0, 'estrobo': 1,
      'pared': 5, 'sentido': 0},
     {'nombre': 'Tramos', 'desc': 'Tramos que se encienden a golpes con fogonazos en el 2 y el 4', 'color': '#ffd166',
-     'efectos': ['efCuatroTiempos', 'efEstroboCompas'], 'modo': 0, 'tema': 0,
+     'efectos': ['efTramos', 'efCuatroTiempos', 'efEstroboCompas'], 'modo': 0, 'tema': 0,
      'zonas': 0, 'vel': 120, 'pulso': 100, 'frase': 2, 'velRitmo': 0, 'dur': 0, 'estrobo': 5,
      'pared': 2, 'sentido': 0},
     {'nombre': 'Láser cruzado', 'desc': 'Rayos por tiras al azar y frentes que se cruzan', 'color': '#a855f7',
@@ -375,7 +375,7 @@ ESCENAS_FABRICA = [
      'zonas': 0, 'vel': 130, 'pulso': 90, 'frase': 2, 'velRitmo': 1, 'dur': 0, 'estrobo': 2,
      'pared': 0, 'sentido': 0},
     {'nombre': 'Diagonales', 'desc': 'Escaleras de luz que suben y bajan por las tiras', 'color': '#38bdf8',
-     'efectos': ['efDiagonal', 'efBarrido', 'efRayas'], 'modo': 0, 'tema': 0,
+     'efectos': ['efEscalera', 'efDiagonal', 'efBarrido', 'efRayas'], 'modo': 0, 'tema': 0,
      'zonas': 0, 'vel': 120, 'pulso': 70, 'frase': 2, 'velRitmo': 1, 'dur': 0, 'estrobo': 3,
      'pared': 3, 'sentido': 0},
     # fila 4: especiales
@@ -392,7 +392,7 @@ ESCENAS_FABRICA = [
      'zonas': 0, 'vel': 100, 'pulso': 40, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
      'pared': 20, 'sentido': 0},
     {'nombre': 'Gran final', 'desc': 'Todo junto: tiras, barridos y estrobo siempre', 'color': '#ffffff',
-     'efectos': ['efGolpes', 'efBarridoRitmo', 'efPersecucion'], 'modo': 0, 'tema': 0,
+     'efectos': ['efTablero', 'efGolpes', 'efBarridoRitmo', 'efPersecucion'], 'modo': 0, 'tema': 0,
      'zonas': 0, 'vel': 150, 'pulso': 150, 'frase': 1, 'velRitmo': 1, 'dur': 0, 'estrobo': 6,
      'pared': 5, 'sentido': 0},
     # ---------------- banco G · Juegos de tiras: las tiras en grupos (alternas, de dos en dos, fuera y dentro) ----------------
@@ -415,7 +415,7 @@ ESCENAS_FABRICA = [
      'pared': 4, 'sentido': 0, 'tiras': [0, 0, 1, 1]},
     # fila 2: con groove
     {'nombre': 'Salteadas', 'desc': 'Todas encendidas y al golpe se apagan dos salteadas, luego las otras', 'color': '#f472b6',
-     'efectos': ['efAlternas', 'efGolpes'], 'modo': 1, 'tema': 0,
+     'efectos': ['efTablero', 'efAlternas', 'efGolpes'], 'modo': 1, 'tema': 0,
      'zonas': 2, 'vel': 100, 'pulso': 60, 'frase': 8, 'velRitmo': 0, 'dur': 0, 'estrobo': 0,
      'pared': 2, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
     {'nombre': 'Contratiempo', 'desc': 'Tiras alternas al revés: rebotes que se cruzan', 'color': '#22d3ee',
@@ -432,7 +432,7 @@ ESCENAS_FABRICA = [
      'pared': 1, 'sentido': 0, 'tiras': [0, 1, 2, 0]},
     # fila 3: a tope
     {'nombre': 'Ajedrez', 'desc': 'Golpes en tiras salteadas con estrobo en el 2 y el 4', 'color': '#ffffff',
-     'efectos': ['efGolpes', 'efAlternas'], 'modo': 1, 'tema': 0,
+     'efectos': ['efTablero', 'efGolpes', 'efAlternas'], 'modo': 1, 'tema': 0,
      'zonas': 3, 'vel': 120, 'pulso': 120, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 5,
      'pared': 5, 'sentido': 0, 'tiras': [0, 1, 0, 1]},
     {'nombre': 'Fuego cruzado', 'desc': 'Láser en unas tiras y en las salteadas al revés', 'color': '#ef4444',
@@ -444,7 +444,7 @@ ESCENAS_FABRICA = [
      'zonas': 1, 'vel': 120, 'pulso': 100, 'frase': 4, 'velRitmo': 0, 'dur': 0, 'estrobo': 2,
      'pared': 5, 'sentido': 0, 'tiras': [0, 1, 1, 0]},
     {'nombre': 'Doble barrido', 'desc': 'Barridos que van por parejas en sentidos contrarios', 'color': '#38bdf8',
-     'efectos': ['efBarridoRitmo', 'efDiagonal'], 'modo': 1, 'tema': 0,
+     'efectos': ['efEscalera', 'efBarridoRitmo', 'efDiagonal'], 'modo': 1, 'tema': 0,
      'zonas': 3, 'vel': 130, 'pulso': 80, 'frase': 4, 'velRitmo': 1, 'dur': 0, 'estrobo': 1,
      'pared': 1, 'sentido': 0, 'tiras': [0, 0, 1, 1]},
     # fila 4: especiales

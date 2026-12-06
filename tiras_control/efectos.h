@@ -1063,44 +1063,25 @@ void efBrasas() {
   }
 }
 
-// Titilar: cielo suave con estrellas que se encienden y apagan despacio
-struct Estrella { uint8_t t; uint8_t i; uint8_t fase; uint8_t vel; };
-void efTitilar() {
-  const uint8_t N = 45;
-  Estrella e[N];
-  for (uint8_t k = 0; k < N; k++) {
-    e[k].t = azar(nT) | (azar(4) << 4); e[k].i = azar(nL);
-    e[k].fase = rnd8(); e[k].vel = 4 + azar(7);
-  }
+// Tramos: cada tira en 4 tramos; en cada golpe se enciende un tramo en la siguiente tira y
+// la luz va saltando de tira en tira y de tramo en tramo (el color cambia en cada compas)
+void tramo(uint8_t t, uint8_t k, uint8_t v, uint8_t c) {
+  uint8_t a = (uint16_t)nL * k >> 2, b = (uint16_t)nL * (k + 1) >> 2;
+  memset(luz[t] + a, codificar(v, c), b - a);
+}
+void efTramos() {
   while (sigue()) {
-    todo(28, 0);   // fondo algo mas visible con la gamma
-    for (uint8_t k = 0; k < N; k++) {
-      uint8_t antes = e[k].fase;
-      e[k].fase += e[k].vel;
-      if (e[k].fase < antes) {
-        e[k].t = azar(nT) | (azar(4) << 4); e[k].i = azar(nL); e[k].vel = 4 + azar(7);   // titileo mas variado
-      }
-      poner(e[k].t & 15, e[k].i, cuad(tri(e[k].fase)), e[k].t >> 4);
-    }
+    fundir(215);
+    if (golpe) { uint8_t k = nGolpe % (nT * 4); tramo(k % nT, (k / nT) & 3, 255, (nGolpe >> 2) % 3); }
     mostrar();
   }
 }
 
-// Purpurina: color de fondo con destellos que brillan y vuelven al fondo
-void efPurpurina() {
-  const uint8_t BASE = 60;
-  todo(BASE, 0);
+// Tablero: las tiras en 4 tramos como un tablero de ajedrez que se invierte en cada golpe
+void efTablero() {
   while (sigue()) {
-    for (uint8_t t = 0; t < nT; t++) {
-      uint8_t *p = luz[t];
-      for (uint8_t i = 0; i < nL; i++) {
-        uint8_t x = p[i];
-        if ((x >> 6) == 0) continue;
-        uint8_t v = (uint16_t)(x & 63) * 215 >> 8;
-        p[i] = v <= (BASE >> 2) ? codificar(BASE, 0) : (x & 0xC0) | v;
-      }
-    }
-    for (uint8_t k = 0; k < 5; k++) fijar(azar(nT), azar(nL), 255, 1 + azar(3));
+    uint8_t v = 255 - (faseGolpe() >> 1), c = (nGolpe >> 2) % 3;
+    for (uint8_t t = 0; t < nT; t++) for (uint8_t k = 0; k < 4; k++) tramo(t, k, ((t + k + nGolpe) & 1) ? v : 0, c);
     mostrar();
   }
 }
@@ -1317,11 +1298,12 @@ void efAlterno() {
   }
 }
 
-// Estrellas: destellos rapidos por todas partes
-void efEstrellas() {
+// Escalera cruzada: un tramo por golpe; las tiras pares suben y las impares bajan, en dos colores
+void efEscalera() {
   while (sigue()) {
-    fundir(200);
-    for (uint8_t n = 0; n < 3; n++) poner(azar(nT), azar(nL), 255, azar(4));
+    fundir(170);
+    uint8_t g = nGolpe & 3, v = 255 - (faseGolpe() >> 2);
+    for (uint8_t t = 0; t < nT; t++) tramo(t, (t & 1) ? 3 - g : g, v, t & 1);
     mostrar();
   }
 }
@@ -1593,9 +1575,9 @@ void pruebaTramos() {
   X(efSirena, 6)      X(efRespiracion, 9)   X(efLatido, 8)       X(efEcualizador, 10) \
   X(efCarga, 10)      X(efTeatro, 8)        X(efRayas, 8)        X(efBandas, 8)      \
   X(efPlasma, 10)     X(efAurora, 10)       X(efFuego, 10)       X(efMatrix, 9)      \
-  X(efBrasas, 9)      X(efTitilar, 9)       X(efPurpurina, 8)    X(efOnda, 9)        \
+  X(efBrasas, 9)      X(efTramos, 9)       X(efTablero, 8)    X(efOnda, 9)        \
   X(efGotas, 9)       X(efFuegosArtificiales, 12) X(efBillar, 9) X(efTormenta, 10)   \
-  X(efOlas, 10)       X(efApilar, 12)       X(efAlterno, 9)      X(efEstrellas, 7)   \
+  X(efOlas, 10)       X(efApilar, 12)       X(efAlterno, 9)      X(efEscalera, 7)   \
   X(efGolpes, 8)      X(efPersecucion, 8)   X(efBarridoRitmo, 8) X(efEstroboCompas, 8) \
   X(efSubida, 10)     X(efOndasRitmo, 8)    X(efVumetro, 8)      X(efLaser, 8)       \
   X(efAlternas, 8)    X(efCuatroTiempos, 8)
