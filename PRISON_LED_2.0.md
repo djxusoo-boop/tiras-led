@@ -12,6 +12,18 @@ Para el montaje en L, configurar el número real de LED de pared en Tiras. Por e
 
 La pared tiene seis motores compactos específicos. La selección de los 56 efectos completos corresponde al techo. Esta distribución cabe en el Uno y permite combinar ambos tramos simultáneamente.
 
+## Escenas combinadas y control de paredes
+
+La captura de escenas incluye el juego, tema y brillo independiente de paredes, además de los grupos de tiras. En «Guardar aquí» se puede desmarcar «Incluir juego, colores y brillo de paredes al guardar». Los pads muestran «Pared incluida» cuando contienen esa configuración. Las escenas anteriores conservan su compatibilidad y dejan intacto el juego independiente de paredes. La geometría física y el brillo maestro siguen siendo ajustes del montaje.
+
+Con el mapa original de Xone K1, mantener LAYER convierte el potenciómetro Pared (CC 4) en selector del juego independiente, Colores (CC 9) en selector de su tema y el primer fader (CC 16) en brillo de paredes. LAYER + pad guarda una escena combinada. MIDI Learn ofrece también las tres acciones de pared y avisa cuando un control sustituye una asignación anterior.
+
+El primer fader requiere alcanzar el valor actual antes de tomar el control, tanto al entrar en LAYER como al volver al brillo maestro. La aplicación indica el porcentaje que hay que alcanzar. Así se evitan saltos de intensidad al cambiar de función. El brillo de pared en la web se actualiza durante el arrastre mediante la cola de órdenes agrupadas.
+
+Seleccionar manualmente un modo histórico de pared desactiva el juego independiente. El cambio automático de color del vúmetro permanece suspendido mientras hay un juego independiente activo. Los comandos de escena se envían en orden; el protocolo no garantiza un cambio atómico de ambos tramos en el mismo fotograma.
+
+Dos revisiones DeepSeek V4.1 Flash mediante OpenCode contrastaron el alcance de captura y la ergonomía del mapeo. Se incorporaron la indicación del tramo guardado, la recogida de faders y el aviso de sustitución en MIDI Learn. Las propuestas se verificaron con pruebas locales.
+
 ## Efectos y escenas
 
 - Se conservan los 54 identificadores y posiciones de los efectos anteriores. Martillo y Riel se añaden al final.
@@ -110,6 +122,6 @@ Los binarios compilados se encuentran localmente en build/uno y build/mega. La g
 
 ## Resultado de esta revisión
 
-25 pruebas automatizadas superadas. Compilación Uno de 31 994 bytes de flash y 1587 bytes globales. Compilación Mega de 33 582 bytes de flash y 1587 bytes globales. Verificación de efectos con ASan/UBSan superada.
+28 pruebas automatizadas superadas. La ampliación del mapeo se comprobó también en navegador, guardando una escena combinada en el simulador. El firmware no cambia en esta ampliación. Compilación Uno de 31 994 bytes de flash y 1587 bytes globales. Compilación Mega de 33 582 bytes de flash y 1587 bytes globales. Verificación de efectos con ASan/UBSan superada.
 
 En Chrome se comprobó entrada en BLACKOUT, RESET conservando el apagón, salida del apagón, configuración de pared de 36 LED, Riel y paleta Fuego independientes, cambio al banco Hardcore y escena Doble maza, y activación de MIDI Learn. Se revisó la vista de escritorio a 1440 × 1000 y móvil a 390 × 844. Las capturas locales están en output/playwright.

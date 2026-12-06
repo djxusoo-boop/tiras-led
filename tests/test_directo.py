@@ -34,6 +34,55 @@ class Cabina(unittest.TestCase):
     def nota(self, nota, abajo=True, origen='XONE:K1', canal=5):
         self.d._recibir(origen, self.t, ((0x90 if abajo else 0x80) | canal, nota, 100 if abajo else 0))
 
+    def test_escena_captura_pared_y_grupos_sin_modificar_antiguas(self):
+        self.ard.estado.update(a='01' + '00' * 7, jp=2, jt=4, jb=180, z=[0, 1, 0, 1, 0, 0, 0, 0])
+        e = self.d.escenas.capturar(0, 'Mi combinado')
+        self.assertEqual(e['paredEscena'], {'juego': 2, 'tema': 4, 'brillo': 180})
+        self.assertEqual(e['tiras'][:4], [0, 1, 0, 1])
+        self.assertIn('J 2 4 180', self.d.escenas.ordenes(e))
+        self.d.escenas.copiar(1, 0)
+        self.assertEqual(self.d.escenas.lista[1], e)
+        self.assertEqual(self.d.escenas.limpiar(e), e)
+        antiguo = self.d.escenas.fab[2]
+        self.assertFalse(any(isinstance(c, str) and c.startswith('J ') for c in self.d.escenas.ordenes(antiguo)))
+        techo = self.d.escenas.capturar(3, 'Solo techo', incluir_pared=False)
+        self.assertNotIn('paredEscena', techo)
+        self.assertFalse(self.d.escenas.misma_luz(e, techo))
+        self.ard.estado['v'] = 4
+        self.assertFalse(any(isinstance(c, str) and c.startswith('J ') for c in self.d.escenas.ordenes(e)))
+
+    def test_capa_pared_y_recogida_de_faders(self):
+        self.ard.estado.update(pa=36, jp=2, jt=4, jb=200, b=120, mp=0, se=0)
+        def cc(n, v):
+            self.d._recibir('XONE:K1', self.t, (0xB5, n, v))
+        self.nota(12)
+        cc(4, 127)
+        cc(9, 127)
+        self.assertEqual(self.d.cola._pend['J'][0](), 'J 6 13 200')
+        cc(16, 0)
+        self.assertEqual(self.m._val('jb'), 200)
+        cc(16, 100)
+        cc(16, 64)
+        self.assertEqual(self.m._val('jb'), 129)
+        self.nota(12, False)
+        cc(16, 127)
+        self.assertNotIn('B', self.d.cola._pend)
+        cc(16, 60)
+        self.assertEqual(self.d.cola._pend['B'], ['B 120'])
+        cc(4, 0)
+        self.assertEqual(self.m._val('jp'), 0)
+        self.assertEqual(self.d.cola._pend['J'][0](), 'J 0 13 129')
+
+    def test_vumetro_automatico_respeta_pared_independiente(self):
+        self.ard.estado.update(jp=2, mp=directo.VU0)
+        self.m.vucambio = 4
+        with patch.object(directo.time, 'sleep', side_effect=[None, InterruptedError]), \
+                patch.object(directo.time, 'monotonic', side_effect=[0, 100]), \
+                patch.object(self.m, '_poner_pared') as poner:
+            with self.assertRaises(InterruptedError):
+                self.m._bucle_vu()
+        poner.assert_not_called()
+
     def test_rechaza_tiempos_no_finitos(self):
         for valor in (float('nan'), float('inf'), -float('inf')):
             with self.assertRaises(ValueError):

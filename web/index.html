@@ -486,6 +486,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
   #learnPanel { scroll-margin-block-start:70px; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.001ms!important; transition-duration:.001ms!important; } }
+.pad .alcance {font-size:10px;opacity:.85;display:block;margin-top:3px;}
 </style>
 </head>
 <body>
@@ -602,6 +603,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
         <button class="btn peq" id="btnLim25">Poner 25 A</button>
       </div>
       <div class="seg bancos" id="segBanco" style="margin-bottom:10px"></div>
+      <label class="ayuda" id="alcanceGuardar"><input type="checkbox" id="incluirPared" checked> Incluir juego, colores y brillo de paredes al guardar</label>
       <div class="pads" id="pads"></div>
       <div class="mantener">
         <button class="btn" id="btnApagon">Apagón · mantener</button>
@@ -626,6 +628,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
         <label class="control-cab" for="paredBrillo"><span>Brillo de paredes</span><b id="paredPorcentaje">100 %</b></label>
         <input type="range" id="paredBrillo" min="0" max="255" value="255">
         <p id="paredGuia" class="ayuda"></p>
+        <p class="ayuda">Xone K1 · Mantén LAYER y mueve Pared para elegir juego, Colores para el tema o el primer fader para el brillo de pared. Al cambiar de brillo, acerca el fader al valor indicado.</p>
       </section>
       <div class="cat-cab"><h3>Efectos especiales</h3><small id="fxInfo">a ritmo de la música</small></div>
       <div class="pads fx" id="padsFx"></div>
@@ -1995,6 +1998,11 @@ function pintarDirecto() {
 }
 
 // ---------------- escenas ----------------
+function alcanceEscena(e) {
+  const p = e?.paredEscena;
+  return p ? 'Pared guardada: ' + juegosPared[p.juego] + ' · ' + Math.round(p.brillo / 255 * 100) + ' %'
+    : 'Conserva el juego independiente de pared';
+}
 function pintarEscenas() {
   const cont = $('#pads');
   if (!ESC) return;
@@ -2006,6 +2014,7 @@ function pintarEscenas() {
     seg.replaceChildren(...bancos.map((nb, i) => h('button', {'data-b': i, title: 'Banco ' + LETRAS[i] + ': ' + nb}, h('i', {}, LETRAS[i]), nb)));
   }
   [...seg.children].forEach((b, i) => b.classList.toggle('sel', i === banco));
+  $('#alcanceGuardar').classList.toggle('oculto', modoEsc !== 'guardar');
   cont.classList.toggle('modo-guardar', modoEsc === 'guardar');
   cont.classList.toggle('modo-asignar', modoEsc === 'asignar');
   if (cont.children.length !== 16) cont.replaceChildren(...Array.from({length: 16}, (_, i) => h('button', {class: 'pad', 'data-i': i})));
@@ -2021,11 +2030,15 @@ function pintarEscenas() {
     b.style.setProperty('--c', e ? e.color : 'transparent');
     b.title = e ? (e.desc || '') + (e.estrobo ? ' · estrobo: ' + (ESC.estrobos || [])[e.estrobo] : '')
       + (e.pared ? ' · pared: ' + (PARED[e.pared] || 'especial').toLowerCase() : '') : 'Vacía';
+    if (e) b.title += ' · ' + alcanceEscena(e);
+    b.setAttribute('aria-label', (i + 1) + ' ' + (e ? e.nombre + ' · ' + alcanceEscena(e) : 'Vacía'));
     const txt = e ? e.nombre : 'Vacía';
-    if (b.dataset.txt !== txt) {
-      b.dataset.txt = txt;
+    const firma = txt + String(!!e?.paredEscena);
+    if (b.dataset.txt !== firma) {
+      b.dataset.txt = firma;
       b.style.setProperty('--largo', Math.max(7, ...txt.split(/\s+/).map(w => w.length)));
       b.replaceChildren(h('span', {class: 'n'}, String(i + 1)), h('b', {}, txt));
+      if (e?.paredEscena) b.append(h('small', {class: 'alcance'}, 'Pared incluida'));
     }
   }
   const ch = $('#chipsEstrobo');
@@ -2072,11 +2085,12 @@ function enviarJuegoPared() {
   const brillo = +$('#paredBrillo').value;
   enviar(`J ${juego} ${tema} ${brillo}`, 'J');
 }
-['paredJuego', 'paredTema', 'paredBrillo'].forEach(id => $('#' + id).addEventListener('change', enviarJuegoPared));
+['paredJuego', 'paredTema'].forEach(id => $('#' + id).addEventListener('change', enviarJuegoPared));
 $('#paredBrillo').addEventListener('input', e => {
   tocar('juegoPared');
   $('#paredPorcentaje').textContent = Math.round(e.target.value / 255 * 100) + ' %';
   rangoPinta(e.target);
+  enviarJuegoPared();
 });
 function pintarParedDirecto() {
   const independiente = S && S.jp != null;
@@ -2093,7 +2107,7 @@ function pintarParedDirecto() {
   tema.disabled = brillo.disabled = !habilitada || +juego.value === 0;
   $('#paredGuia').textContent = !independiente ? 'Necesita el firmware con escenas independientes.'
     : !S.pa ? 'Indica los LED de pared en la pestaña Tiras.'
-    : +juego.value === 0 ? 'La escena de techo decide qué hace la pared.' : 'La pared conserva este juego al cambiar la escena de techo.';
+    : +juego.value === 0 ? 'La escena decide qué hace la pared.' : 'Los presets con pared guardada recuperan su juego. Los demás conservan este.';
   const ch = $('#chipsPared');
   if (!ch.children.length) ch.replaceChildren(...PARED.map((t, v) => h('button', {class: 'chip', 'data-v': v}, t)));
   const p = paredActual(), v4 = !!S && (+S.v || 0) >= 4;
@@ -2292,7 +2306,8 @@ $('#chipsPared').addEventListener('click', (ev) => {
   const c = ev.target.closest('.chip');
   if (!c) return;
   const v = +c.dataset.v;
-  if (!enviarPared({mp: v})) return;
+  mando({accion: 'paredmodo', valor: v});
+  PW.mp = v;
   pintarParedDirecto();
   aviso('Pared: ' + PARED[v].toLowerCase() + (v && !PW.pa ? ' (antes, en Tiras, di cuántos LED van en la pared)' : ''));
 });
@@ -2325,7 +2340,7 @@ $('#pads').addEventListener('click', (ev) => {
     escena({accion: 'poner', n: i}, 'Escena: ' + e.nombre + (espera ? (at === 4 ? ' (en el uno)' : ' (en el golpe)') : ''));
   } else if (modoEsc === 'guardar') {
     if (e && !confirm(`¿Guardar lo que se ve ahora en «${e.nombre}»?\n\nSe pierde lo que tenía esa escena.`)) return;
-    escena({accion: 'guardar', n: i}, 'Guardado en la escena ' + letraEscena(i));
+    escena({accion: 'guardar', n: i, incluirPared: $('#incluirPared').checked}, 'Guardado en la escena ' + letraEscena(i));
     ponerModoEsc('poner');
   } else if (modoEsc === 'asignar') {
     abrirAsig(i);
@@ -2382,7 +2397,7 @@ function pintarAsig() {
   }
   const el = asig.elegida != null ? ESC.escenas[asig.elegida] : null;
   $('#asigInfo').textContent = !el ? 'Toca una escena; el borde de puntos es este botón.'
-    : `«${el.nombre}» (${letraEscena(asig.elegida)}): ${el.desc}`
+    : `«${el.nombre}» (${letraEscena(asig.elegida)}): ${el.desc} · ${alcanceEscena(el)}`
       + (el.estrobo ? ' · estrobo: ' + ((ESC.estrobos || [])[el.estrobo] || '').toLowerCase() : '')
       + (el.pared ? ' · pared: ' + PARED[el.pared].toLowerCase() : '');
   $('#asigVer').disabled = !el;

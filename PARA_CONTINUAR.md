@@ -8,6 +8,8 @@ Esta versión incorpora 56 efectos, 176 escenas, 22 FX, seis escenas independien
 
 Para ensayar, ejecutar python3 control_tiras.py --simular. Para probar, python3 -m unittest discover -s tests -v. Compilar Uno/Mega con -mcall-prologues. La prueba física en Arduino, K1, Audio 6 y Raspberry permanece pendiente.
 
+La ampliación de escenas guarda opcionalmente el estado independiente de paredes y los grupos de tiras. LAYER modifica Pared, Colores y el primer fader para controlar paredes, con recogida de brillo. El vúmetro automático respeta el juego independiente. Hay 28 pruebas superadas y verificación de captura desde navegador simulado. Los cambios de esta ampliación están en directo.py, control_tiras.py, web/index.html y sus pruebas, sin cambios de firmware.
+
 ---
 
 # Tiras LED: cómo está y cómo seguir

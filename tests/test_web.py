@@ -62,6 +62,22 @@ class WebCompleta(unittest.TestCase):
             pedir('/api/cabina', {'accion': 'blackout', 'valor': False})
             time.sleep(.35)
             self.assertTrue(any(c != '000000' for tira in pedir('/api/pixeles')['pixeles'] for c in tira))
+            pedir('/api/escena', {'accion': 'guardar', 'n': 0, 'nombre': 'Pared fuego'})
+            capturada = pedir('/api/escenas')['escenas'][0]
+            self.assertEqual(capturada['paredEscena'], {'juego': 2, 'tema': 4, 'brillo': 180})
+            pedir('/api/cmd', {'c': 'J 6 1 50'})
+            pedir('/api/escena', {'accion': 'poner', 'n': 0})
+            fin = time.monotonic() + 3
+            while time.monotonic() < fin:
+                s = pedir('/api/estado')['estado']
+                if [s[k] for k in ('jp', 'jt', 'jb')] == [2, 4, 180]:
+                    break
+                time.sleep(.05)
+            else:
+                self.fail('La escena no recuperó su pared')
+            pedir('/api/mando', {'accion': 'paredmodo', 'valor': 2})
+            time.sleep(.35)
+            self.assertEqual(pedir('/api/estado')['estado']['jp'], 0)
             self.assertTrue(pedir('/api/mando', {'accion': 'aprender', 'id': 'blackout'})['ok'])
             self.assertEqual(pedir('/api/estado')['directo']['mando']['aprende'], 'blackout')
             pedir('/api/mando', {'accion': 'cancelar'})

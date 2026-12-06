@@ -1111,6 +1111,13 @@ class Escenas:
             'pared': entero(e.get('pared'), 0, len(PARED) - 1, 0),
             'sentido': 1 if e.get('sentido') else 0,
         }
+        pared_escena = e.get('paredEscena')
+        if isinstance(pared_escena, dict):
+            out['paredEscena'] = {
+                'juego': entero(pared_escena.get('juego'), 0, 6, 0),
+                'tema': entero(pared_escena.get('tema'), 0, 13, 0),
+                'brillo': entero(pared_escena.get('brillo'), 0, 255, 255),
+            }
         t = e.get('tiras')                          # grupo (zona 0-2) de cada tira: juegos entre tiras
         if isinstance(t, list) and t and all(isinstance(z, int) and 0 <= z <= 2 for z in t):
             out['tiras'] = (t + [0] * 8)[:8]
@@ -1143,7 +1150,7 @@ class Escenas:
         if a['modo'] == 2 and a['efectos'][0] != b['efectos'][0]:     # fijo: el efecto que se queda
             return False
         return all(a.get(k) == b.get(k) for k in ('modo', 'tema', 'colores', 'zonas', 'vel', 'pulso', 'frase',
-                                                  'velRitmo', 'dur', 'estrobo', 'pared', 'sentido', 'tiras'))
+                                                  'velRitmo', 'dur', 'estrobo', 'pared', 'sentido', 'tiras', 'paredEscena'))
 
     def ordenes(self, e):
         idx = [self.nombres.index(x) for x in e['efectos']]
@@ -1154,6 +1161,9 @@ class Escenas:
         if e['tema'] == 14:
             lista.append('C ' + ' '.join(e['colores']))
         lista += [f"V {e['vel']}", f"D {e['dur']}", f"Y {e['pulso']} {e['frase']} {e['velRitmo']}"]
+        pared_escena = e.get('paredEscena')
+        if pared_escena is not None and (self.ard.estado or {}).get('v', 0) >= 5:
+            lista.append(f"J {pared_escena['juego']} {pared_escena['tema']} {pared_escena['brillo']}")
         primero = idx[0] if e['modo'] in (1, 2) else 255
         # lo de la pared va siempre (las escenas que no dicen nada: la tira entera y hacia fuera);
         # el programa anterior del Arduino no lo mira
@@ -1320,9 +1330,9 @@ class Escenas:
             k = hay[0] if d > 0 else hay[-1]
         self.pedir(k)
 
-    def capturar(self, n, nombre=None):
+    def capturar(self, n, nombre=None, incluir_pared=True):
         """Guarda en la escena n lo que se ve ahora."""
-        s = self.ard.estado
+        s = copy.deepcopy(self.ard.estado)
         if not s or s.get('v', 0) < 3:
             raise ValueError('El Arduino tiene un programa antiguo: súbele el nuevo')
         a = bytes.fromhex(s.get('a', '') or '')
@@ -1348,6 +1358,10 @@ class Escenas:
             'estrobo': self.estrobo.patron if self.estrobo else 0,
             'pared': s.get('mp', 0), 'sentido': s.get('se', 0),
         }
+        if incluir_pared and s.get('v', 0) >= 5:
+            e['paredEscena'] = {'juego': s.get('jp', 0), 'tema': s.get('jt', 0),
+                                 'brillo': s.get('jb', 255)}
+        e['tiras'] = s.get('z')
         e = self.limpiar(e)
         if not e:
             raise ValueError('No hay ningún efecto en la lista')
@@ -1636,6 +1650,9 @@ class Automatico:
 # (id, nombre, tipo, grupo). Tipos: valor (fader/potenciómetro), giro (encoder: paso a paso),
 # boton (al pulsar), mantener (mientras está pulsado)
 ACCIONES = [
+    ('paredjuego', 'Pared independiente: juego', 'valor', 'Pared y techo'),
+    ('paredtema', 'Pared independiente: colores', 'valor', 'Pared y techo'),
+    ('paredbrillo', 'Pared independiente: brillo', 'valor', 'Pared y techo'),
     ('brillo', 'Brillo general', 'valor', 'Luz'),
     ('velocidad', 'Velocidad', 'valor', 'Luz'),
     ('blackout', 'BLACKOUT (queda activo hasta volver a pulsar)', 'boton', 'Luz'),
@@ -1896,8 +1913,11 @@ class Mando:
 
     def _hacer(self, e, ev, origen, can):
         acc = self._accion_pad(e['acc'])
-        tipo = TIPO[acc]
         c, num, pulsado, v = ev
+        if self.shift and c == 'c' and XONE.search(origen):
+            acc = {(4, 'pared'): 'paredjuego', (9, 'tema'): 'paredtema',
+                   (16, 'brillo'): 'paredbrillo'}.get((num, acc), acc)
+        tipo = TIPO[acc]
         if tipo in ('boton', 'mantener'):
             pulsado = v >= 64 if c == 'c' else pulsado
             clave = (origen, can, c, num)
@@ -2069,7 +2089,34 @@ class Mando:
         elif acc == 'guardar':
             self.shift = pulsado
 
+    def _recoger_fader(self, acc, v):
+        clave = 'b' if acc == 'brillo' else 'jb'
+        actual = self._val(clave, 120 if clave == 'b' else 255)
+        datos = getattr(self, '_pickup', {})
+        anterior, esperado, adquirido = datos.get(acc, (v, actual, False))
+        if getattr(self, '_ultimo_fader', None) != acc:
+            anterior, adquirido = v, False
+        self._ultimo_fader = acc
+        if esperado != actual:
+            adquirido = False
+        objetivo = round(actual * 127 / 255)
+        adquirido = adquirido or abs(v - objetivo) <= 2 or (v - objetivo) * (anterior - objetivo) <= 0
+        datos[acc] = (v, max(1 if clave == 'b' else 0, round(v * 255 / 127)) if adquirido else actual, adquirido)
+        self._pickup = datos
+        if not adquirido:
+            tramo = 'general' if clave == 'b' else 'de pared'
+            self.aviso = (f'Acerca el fader {tramo} a {round(actual * 100 / 255)} %', time.time())
+        return adquirido
+
     def _valor_abs(self, acc, v):
+        if acc in ('brillo', 'paredbrillo') and not self._recoger_fader(acc, v):
+            return
+        if acc in ('paredjuego', 'paredtema', 'paredbrillo'):
+            clave, valor = {'paredjuego': ('jp', min(6, v * 7 // 128)),
+                            'paredtema': ('jt', min(13, v * 14 // 128)),
+                            'paredbrillo': ('jb', round(v * 255 / 127))}[acc]
+            self._poner_independiente(clave, valor)
+            return
         if acc == 'brillo':
             b = max(1, round(v * 255 / 127))
             self._poner('b', b)
@@ -2133,6 +2180,11 @@ class Mando:
                 self.aviso = (f'Banco {LETRAS[b]}: {BANCOS[b]}', time.time())
 
     def _valor_rel(self, acc, d):
+        if acc in ('paredjuego', 'paredtema', 'paredbrillo'):
+            clave, tope = {'paredjuego': ('jp', 6), 'paredtema': ('jt', 13),
+                           'paredbrillo': ('jb', 255)}[acc]
+            self._poner_independiente(clave, limitar(self._val(clave) + d, 0, tope))
+            return
         if acc == 'brillo':
             b = limitar(self._val('b', 128) + d * 4, 1, 255)
             self._poner('b', b)
@@ -2182,7 +2234,7 @@ class Mando:
         while True:
             time.sleep(0.25)
             mp = self._val('mp')
-            if not self.vucambio or not (VU0 <= mp < VU0 + NVU):
+            if self._val('jp') or not self.vucambio or not (VU0 <= mp < VU0 + NVU):
                 t0 = time.monotonic()
                 continue
             try:
@@ -2196,10 +2248,21 @@ class Mando:
                 except Exception:
                     pass
 
+    def _poner_independiente(self, clave, valor):
+        if self._val('v') < 5 or not self._val('pa'):
+            self.aviso = ('Configura los LED de pared con firmware v5 en Tiras', time.time())
+            return
+        self._poner(clave, valor)
+        self.cola.pedir('J', lambda: f"J {self._val('jp')} {self._val('jt')} {self._val('jb', 255)}")
+        self.aviso = ('Controlando la escena de paredes', time.time())
+
     def _poner_pared(self, m):
-        if m == self._val('mp') or not self._pared_lista():
+        if (m == self._val('mp') and not self._val('jp')) or not self._pared_lista():
             return
         self._poner('mp', m)
+        if self._val('jp'):
+            self._poner('jp', 0)
+            self.cola.pedir('J', lambda: f"J 0 {self._val('jt')} {self._val('jb', 255)}")
         self._pedir_w()
         self.escenas.pared_fija = m or None          # elegida a mano: se queda; «con el techo»: mandan las escenas
         falta = ' (antes, en la web, en Tiras, di cuántos LED van en la pared)' if m and not self._val('pa') else ''
@@ -2318,12 +2381,14 @@ class Mando:
             self._asignar(e, a['acc'])
 
     def _asignar(self, e, acc):
+        anterior = self._buscar(e['c'], e['can'], e['num'], e['origen'])
         e['acc'] = acc
         self.mapa = [x for x in self.mapa if x['acc'] != acc and not (
             x.get('origen') == e['origen'] and self._coincide(x, e['c'], e['can'], e['num']))]
         self.mapa.append(e)
         self.aprende = None
-        self.aviso = (f'«{NOMBRE[acc]}» → {nombre_control(e["c"], e["num"])}', time.time())
+        reemplazo = f' · sustituye {NOMBRE[anterior["acc"]]} en {e["origen"]}' if anterior and anterior['acc'] != acc else ''
+        self.aviso = (f'«{NOMBRE[acc]}» → {nombre_control(e["c"], e["num"])}{reemplazo}', time.time())
         self._guardar()
 
     def poner(self, acc, clave):

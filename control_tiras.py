@@ -638,7 +638,7 @@ def en_directo(ruta, datos):
             if not esc.pedir(n):
                 raise ValueError('Esa escena está vacía')
         elif accion == 'guardar':
-            esc.capturar(n, datos.get('nombre'))
+            esc.capturar(n, datos.get('nombre'), incluir_pared=datos.get('incluirPared', True) is not False)
         elif accion == 'borrar':
             esc.borrar(n)
         elif accion == 'nombre':
@@ -674,6 +674,12 @@ def en_directo(ruta, datos):
             raise ValueError('Acción no válida')
         return {'aviso': aviso} if aviso else None
     m = DIRECTO.mando
+    if accion == 'paredmodo':
+        valor = int(datos.get('valor'))
+        if not 0 <= valor < len(directo.PARED):
+            raise ValueError('Modo de pared no válido')
+        m._poner_pared(valor)
+        return None
     if accion == 'oido':                           # el oído: la música cambia las escenas
         DIRECTO.oido.poner(bool(datos.get('valor')))
         return None
