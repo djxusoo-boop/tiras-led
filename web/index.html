@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tiras LED">
+<meta name="apple-mobile-web-app-title" content="Prison LED">
 <link rel="apple-touch-icon" href="icono.png">
 <link rel="icon" type="image/png" href="icono.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Tiras LED</title>
+<title>PRISON LED CONTROL 2.0</title>
 <style>
 :root {
   --bg: #0a0d13;
@@ -133,7 +133,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .pagina { display: none; }
 .pagina.activa { display: block; animation: entra .18s ease-out; }
 @keyframes entra { from { opacity: 0; transform: translateY(4px); } }
-.desconectado .pagina, .desconectado .ahora-pie, .desconectado #btnSiguiente { opacity: .45; pointer-events: none; }
+.desconectado .pagina:not(#p-directo), .desconectado .mesa, .desconectado .ahora-pie, .desconectado #btnSiguiente { opacity: .45; pointer-events: none; }
 
 /* ---------- controles ---------- */
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--panel2); border: 1px solid var(--linea); border-radius: 13px; padding: 4px; gap: 4px; }
@@ -416,6 +416,76 @@ select {
 .mapa-fila.aprende { border-color: var(--aviso); box-shadow: inset 0 0 0 1px var(--aviso); }
 details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 600; font-size: 14px; padding: 6px 2px; }
 .aviso.amarillo { background: rgba(255, 181, 71, .1); border-color: rgba(255, 181, 71, .4); color: #ffe2b3; }
+/* Cabina 2.0 */
+:root { --bg:#0e1013; --panel:#171b20; --panel2:#22272e; --linea:#343b44; --txt:#f2f4f3; --txt2:#b4bdc4; --txt3:#929ea8; --acento:#86a8ff; --acento-suave:#263552; --r:10px; }
+.envoltura { max-width:1200px; }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible { outline:2px solid #d6ff91; outline-offset:3px; }
+.cab { background:#101317f5; }
+.marca span { font:900 20px/1 Roboto, sans-serif; letter-spacing:.075em; }
+.marca small { display:block; font:650 10px/1.5 Roboto,sans-serif; letter-spacing:.13em; color:var(--txt2); }
+.marca img { border-radius:5px; }
+.cab-btn { min-height:42px; border:1px solid var(--linea); border-radius:6px; padding:0 12px; font-size:12px; font-weight:800; letter-spacing:.045em; }
+.reset { background:var(--panel2); }
+.blackout { background:#381e23; color:#ffb6b9; border-color:#874448; }
+.blackout[aria-pressed=true] { background:#f48488; color:#231014; border-color:#ffb8bb; }
+.cab-btn:disabled { opacity:.5; }
+.btn.primario, .seg button.sel, .power.on { color:#081226; }
+.cabina-resumen { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:12px; margin-top:14px; }
+.ahora { margin:0; display:flex; flex-direction:column; justify-content:space-between; border-left:3px solid #c5f490; }
+.ahora-nombre { font-size:clamp(24px,3vw,38px); }
+.monitor-ritmo .ritmo-cab { margin-bottom:8px; }
+.monitor-ritmo .botones-ritmo { margin:0; }
+.monitor-ritmo .bpm { font-variant-numeric:tabular-nums; }
+.estacion { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:15px 0; align-items:start; }
+.estacion h2,.visor h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; margin:0 0 7px; color:var(--txt2); }
+.estacion small,.visor small { font-size:12px; color:var(--txt2); }
+.estacion small { display:block; margin-top:5px; }
+.estacion meter { width:100%; min-width:35px; height:18px; accent-color:#a6e87a; }
+.estacion meter::-webkit-meter-bar { background:#2b3338; border:0; border-radius:2px; }
+.estacion meter::-webkit-meter-optimum-value { background:#a6e87a; }
+.atajos { display:flex; flex-wrap:wrap; gap:6px; }
+.atajos a { text-decoration:none; color:inherit; }
+.diag-live summary,.manual summary { cursor:pointer; font-weight:650; }
+.diag-live dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px 9px; font-size:13px; }
+.diag-live dd { margin:0; text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.manual { margin:12px 0; color:var(--txt2); font-size:13px; }
+.visor .fila { justify-content:space-between; }
+.visor canvas { display:block; width:100%; height:96px; border-radius:4px; background:#0b0d0e; }
+.mesa { display:grid; grid-template-columns:minmax(0,1.16fr) minmax(0,1fr); gap:16px; }
+.banco-vivo { margin:0; align-self:start; }
+.banco-vivo > .cat-cab:first-child { margin-top:8px; }
+.pad { border-radius:8px; }
+.eti,.pad .n,.tiempo,.dia dd { font-variant-numeric:tabular-nums; }
+.elige-pared { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:8px 0 12px; }
+.elige-pared label { display:grid; gap:4px; font-size:12px; color:var(--txt2); }
+.elige-pared select { width:100%; min-width:0; color:var(--txt); }
+.juegos-pared h3 { font-size:13px; letter-spacing:.06em; text-transform:uppercase; margin:0; }
+.juegos-pared { border-left:3px solid #85a9ff; margin:8px 0 16px; }
+.buscar-accion { display:grid; gap:4px; margin:12px 0; color:var(--txt2); font-size:13px; }
+.buscar-accion input { background:#101317; border:1px solid var(--linea); border-radius:6px; padding:8px; }
+#learnPanel { scroll-margin-block-start:145px; }
+@media (max-width:820px) { .mesa { grid-template-columns:1fr; } .estacion { grid-template-columns:repeat(2,minmax(0,1fr)); } .diag-live { grid-column:1/-1; } }
+@media (max-width:580px) {
+  .envoltura { padding:0 10px; }
+  .cab .envoltura { gap:5px; }
+  .marca img { display:none; }
+  .marca span { font-size:16px; }
+  .marca small { font-size:8px; }
+  .cab-btn { padding:0 7px; font-size:10px; }
+  .cab .conexion { gap:4px; max-width:64px; white-space:normal; line-height:1.05; font-size:10px; }
+  .cab .conexion .punto { flex:none; width:6px; height:6px; }
+  .power { width:36px; height:36px; }
+  .cabina-resumen { grid-template-columns:1fr; gap:7px; margin-top:8px; }
+  .monitor-ritmo { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .monitor-ritmo .ritmo-cab { margin:0; flex:1 1 160px; }
+  .monitor-ritmo .botones-ritmo { flex:1 1 180px; }
+  .estacion { gap:7px; }
+  .estacion .tarjeta,.cabina-resumen .tarjeta { padding:10px; }
+  .atajos .btn { padding:0 7px; font-size:12px; }
+  .mantener .btn { font-size:13px; padding:0 5px; }
+  #learnPanel { scroll-margin-block-start:70px; }
+}
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.001ms!important; transition-duration:.001ms!important; } }
 </style>
 </head>
 <body>
@@ -435,8 +505,10 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
 
 <header class="cab">
   <div class="envoltura">
-    <div class="marca"><img src="icono.png" alt=""> Tiras LED</div>
+    <div class="marca"><img src="icono.png" alt=""><span>PRISON<small>LED CONTROL 2.0</small></span></div>
     <div class="conexion" id="conexion"><span class="punto"></span><span id="txtConexion">Conectando…</span></div>
+    <button class="cab-btn reset" id="resetLed" disabled>RESET LED</button>
+    <button class="cab-btn blackout" id="blackout" aria-pressed="false" disabled>BLACKOUT</button>
     <button class="power" id="btnPower" aria-label="Encender o apagar las tiras" title="Encender / apagar"><svg class="i"><use href="#i-power"/></svg></button>
   </div>
 </header>
@@ -444,10 +516,11 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
 <div class="envoltura" id="raiz">
   <div class="aviso oculto" id="aviso"></div>
 
+  <div class="cabina-resumen">
   <section class="ahora tarjeta" id="ahora">
     <div class="fila">
       <div class="crece">
-        <div class="eti">AHORA</div>
+        <div class="eti" id="escenaEnCabina">EFECTO EN CURSO</div>
         <div class="ahora-nombre" id="ahoraNombre">—</div>
         <div class="ahora-sub" id="ahoraSub"></div>
       </div>
@@ -460,6 +533,21 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
     </div>
   </section>
 
+  <section class="tarjeta monitor-ritmo" aria-label="Ritmo y transporte">
+        <div class="ritmo-cab">
+          <div class="bpm" id="bpm">—</div>
+          <span class="fuente" id="fuente">Sin ritmo</span>
+          <div class="golpes" id="golpes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="botones-ritmo">
+          <button class="btn primario tap" id="btnTap">TAP</button>
+          <button class="btn" id="btnUno" title="Lo que suena ahora es el primer golpe del compás">Uno</button>
+          <button class="btn" id="btnMenos" aria-label="Medio BPM menos">−</button>
+          <button class="btn" id="btnMas" aria-label="Medio BPM más">+</button>
+        </div>
+  </section>
+  </div>
+
   <div class="banner oculto" id="bannerPrueba">
     <span>Prueba en marcha: <b id="txtPrueba"></b></span>
     <button class="btn peq" id="btnPararPrueba"><svg class="i"><use href="#i-stop"/></svg>Parar</button>
@@ -468,8 +556,8 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
 
 <nav class="nav" aria-label="Secciones">
   <div class="envoltura">
-    <button data-p="directo"><svg class="i"><use href="#i-directo"/></svg>Directo</button>
-    <button data-p="efectos" class="activa"><svg class="i"><use href="#i-efectos"/></svg>Efectos</button>
+    <button data-p="directo" class="activa"><svg class="i"><use href="#i-directo"/></svg>Directo</button>
+    <button data-p="efectos"><svg class="i"><use href="#i-efectos"/></svg>Efectos</button>
     <button data-p="colores"><svg class="i"><use href="#i-colores"/></svg>Colores</button>
     <button data-p="tiras"><svg class="i"><use href="#i-tiras"/></svg>Tiras</button>
     <button data-p="ajustes"><svg class="i"><use href="#i-ajustes"/></svg>Ajustes</button>
@@ -479,9 +567,33 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
 <main class="envoltura" id="principal">
 
   <!-- ===================== DIRECTO ===================== -->
-  <section class="pagina" id="p-directo">
-    <div class="seccion">
-      <div class="cat-cab"><h3>Escenas</h3><small id="escAyuda">Toca una para ponerla</small></div>
+  <section class="pagina activa" id="p-directo">
+    <div class="estacion">
+      <section class="audio-live tarjeta" aria-label="Entrada de audio">
+        <h2>Entrada de audio</h2>
+        <div class="fila"><meter id="oidoNivel" min="0" max="1" value="0" aria-label="Nivel de audio"></meter>
+          <button class="btn peq" id="oidoToggle" aria-pressed="false">Oído</button></div>
+        <small id="oidoEstado">Esperando audio…</small>
+      </section>
+      <section class="midi-live tarjeta" aria-label="Mando MIDI">
+        <h2>Xone:K1</h2>
+        <div class="atajos"><button class="btn peq" id="irLearn">MIDI Learn</button><a href="/xone" class="btn peq">Panel K1 ↗</a></div>
+        <small id="feedbackEstado">Esperando MIDI…</small>
+      </section>
+      <details class="diag-live tarjeta">
+        <summary>Diagnóstico USB <small id="diagBreve">—</small></summary>
+        <dl><dt>Puerto</dt><dd id="diagPuerto">—</dd><dt>Última respuesta</dt><dd id="diagEdad">—</dd><dt>Órdenes completadas</dt><dd id="diagOrdenes">—</dd><dt>Fallos</dt><dd id="diagFallos">—</dd><dt>Reconexiones</dt><dd id="diagRecon">—</dd></dl>
+        <small id="diagCausa"></small>
+      </details>
+    </div>
+    <section class="tarjeta visor oculto" id="visor">
+      <div class="fila"><h2>Simulador de tiras</h2><small id="visorEscala"></small></div>
+      <canvas id="vistaLeds" width="600" height="100" role="img" aria-label="Fotograma de las tiras simuladas"></canvas>
+    </section>
+    <div class="mesa">
+    <div class="seccion banco-vivo">
+
+      <div class="cat-cab"><h3>Escena de techo</h3><small id="escAyuda">Toca una para ponerla</small></div>
       <div class="seg" id="segEsc" style="margin-bottom:10px">
         <button data-v="poner" class="sel">Poner</button><button data-v="asignar">Asignar</button><button data-v="guardar">Guardar aquí</button>
       </div>
@@ -492,19 +604,33 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
       <div class="seg bancos" id="segBanco" style="margin-bottom:10px"></div>
       <div class="pads" id="pads"></div>
       <div class="mantener">
-        <button class="btn" id="btnApagon">Apagón</button>
-        <button class="btn" id="btnEstrobo">Estrobo</button>
+        <button class="btn" id="btnApagon">Apagón · mantener</button>
+        <button class="btn" id="btnEstrobo">Estrobo · mantener</button>
       </div>
       <div class="faders" id="faders"></div>
-      <p class="ayuda">Cada escena pone de golpe efectos, colores, zonas, velocidad, ritmo y ráfagas de estrobo. Hay 5 bancos de 16 (el E, Pared y techo, es para tiras en L): cambia de banco arriba (o con el encoder de abajo a la izquierda de la K1). Las que llevan ⚡ traen estrobo. Apagón y Estrobo funcionan mientras los mantienes pulsados.</p>
+      <details class="manual"><summary>Uso de la matriz y los faders</summary><p class="ayuda">Cada escena pone de golpe efectos, colores, zonas, velocidad, ritmo y ráfagas de estrobo. Cada banco tiene 16 posiciones. Cambia de banco arriba (o con el encoder de abajo a la izquierda de la K1). Las que llevan ⚡ traen estrobo. Apagón y Estrobo funcionan mientras los mantienes pulsados.</p>
       <p class="ayuda"><b>Asignar</b>: toca un botón y elige la escena que quieres en él, de cualquier banco (con «Ver ahora» la ves antes de ponerla). Ahí también le cambias el nombre, lo dejas vacío o vuelves a la de fábrica. En la K1: pon la escena que te guste, cambia de banco con el encoder de abajo a la izquierda, mantén LAYER y pulsa el botón.</p>
       <p class="ayuda">Los faders son los mismos que los de la K1, en el mismo orden: <b>brillo</b>, <b>velocidad</b> (en la raya del centro, la normal; dos toques y vuelve ahí), <b>pulso</b> (cuánto late la luz con cada golpe) y <b>estrobo</b> a ritmo (abajo, nada; cuanto más arriba, más a menudo; arriba del todo, siempre). Arrastra la tapa o toca donde quieras ponerlo.</p>
+      </details>
       <div class="cat-cab"><h3>Escenas a tiempo</h3><small id="atiempoInfo">en el siguiente golpe</small></div>
       <div class="chips" id="chipsAtiempo"></div>
       <p class="ayuda">Cuando eliges una escena, el cambio espera al siguiente golpe o al siguiente uno de la música (con Traktor o TAP), para que caiga en su sitio. Mientras espera lleva un borde de puntos y en la K1 parpadea; si te arrepientes, toca otra o la que está puesta. Sin música cambia al momento. En la K1: el potenciómetro de encima del botón Encender (izquierda: al momento; centro: en el golpe; derecha: en el uno).</p>
+    </div>
+    <div class="seccion banco-vivo">
+      <section class="tarjeta juegos-pared">
+        <h3>Escena de paredes</h3>
+        <div class="elige-pared">
+          <label>Juego<select id="paredJuego"></select></label>
+          <label>Colores<select id="paredTema"></select></label>
+        </div>
+        <label class="control-cab" for="paredBrillo"><span>Brillo de paredes</span><b id="paredPorcentaje">100 %</b></label>
+        <input type="range" id="paredBrillo" min="0" max="255" value="255">
+        <p id="paredGuia" class="ayuda"></p>
+      </section>
       <div class="cat-cab"><h3>Efectos especiales</h3><small id="fxInfo">a ritmo de la música</small></div>
       <div class="pads fx" id="padsFx"></div>
-      <p class="ayuda">Van encima de la escena y siempre en su sitio del compás (con Traktor o TAP; sin música, a 120 golpes por minuto). Rojos: suenan mientras los mantienes pulsados. Ámbar: un toque y caen solos en su sitio, antes del uno o en el uno. Violeta: subidas de 4, 8 o 16 compases que se aceleran y acaban justo en el uno; tócalas otra vez para quitarlas. Solo apagan o cortan la luz: no gastan más corriente. En la K1: pulsa EXIT y la matriz pasa a ser estos 16 efectos (EXIT otra vez: las escenas).</p>
+      <p class="ayuda">Van encima de la escena y siempre en su sitio del compás (con Traktor o TAP; sin música, a 120 golpes por minuto). Rojos: suenan mientras los mantienes pulsados. Ámbar: un toque y caen solos en su sitio, antes del uno o en el uno. Violeta: subidas de 4, 8 o 16 compases que se aceleran y acaban justo en el uno; tócalas otra vez para quitarlas. Solo apagan o cortan la luz: no gastan más corriente. En la K1 pulsa EXIT para acceder a los 16 primeros. Mantén LAYER y pulsa uno de los seis primeros pads para los FX 17–22. EXIT vuelve a las escenas.</p>
+      <details class="manual"><summary>Estrobo, pared y automatización</summary>
       <div class="cat-cab"><h3>Ráfagas de estrobo</h3><small id="estroboAyuda">las de la escena puesta</small></div>
       <div class="chips" id="chipsEstrobo"></div>
       <p class="ayuda">Cortes de estrobo a tiempo con la música (con Traktor o TAP; sin música, a 120 golpes por minuto). Cada escena trae las suyas y aquí las cambias en directo; «Guardar aquí» las guarda en la escena. Van de menos a más, como el fader de estrobo. En la K1: el fader de la derecha.</p>
@@ -518,22 +644,13 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
       <div class="cat-cab"><h3>Automático</h3><small id="autoInfo"></small></div>
       <div class="chips" id="chipsAuto"></div>
       <p class="ayuda">Si en esos minutos nadie toca la K1 ni la app y suena música (Traktor, Link o TAP), se ponen solas las escenas solas, para que las luces sigan cambiando mientras pinchas. Si estaba puesta una de la fila 4 (subidas, drops), antes pasa a la fila 2, con groove. En cuanto tocas cualquier cosa, se quitan y lo llevas tú. Sin música no se pone.</p>
+      </details>
+    </div>
     </div>
 
     <div class="seccion">
       <h2>Ritmo de la música</h2>
       <div class="tarjeta">
-        <div class="ritmo-cab">
-          <div class="bpm" id="bpm">—</div>
-          <span class="fuente" id="fuente">Sin ritmo</span>
-          <div class="golpes" id="golpes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        </div>
-        <div class="botones-ritmo">
-          <button class="btn primario tap" id="btnTap">TAP</button>
-          <button class="btn" id="btnUno" title="Lo que suena ahora es el primer golpe del compás">Uno</button>
-          <button class="btn" id="btnMenos" aria-label="Medio BPM menos">−</button>
-          <button class="btn" id="btnMas" aria-label="Medio BPM más">+</button>
-        </div>
         <div class="seg" id="segMult" style="margin-top:10px">
           <button data-v="0.5">Medio tiempo</button><button data-v="1">Normal</button><button data-v="2">Doble</button>
         </div>
@@ -567,16 +684,17 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
     </div>
 
     <div class="seccion">
-      <h2>Mando MIDI (Xone:K1)</h2>
+      <h2 id="tituloMando">Mando MIDI (Xone:K1)</h2>
       <div class="tarjeta">
         <b id="mandoEstado">—</b>
         <div class="ayuda" style="margin:2px 0 0" id="mandoDet"></div>
         <div class="banner oculto" id="bannerAprende"><span id="txtAprende"></span><button class="btn peq" id="btnCancelarAprende">Cancelar</button></div>
         <div class="k1" id="k1"></div>
-        <p class="ayuda">Toca un control del dibujo para cambiar lo que hace. Lo que muevas en la K1 se ilumina aquí. En la matriz están las escenas: mantén LAYER y pulsa un botón para guardar ahí lo que se ve (para elegir qué escena va en cada botón: arriba, Escenas, «Asignar»).</p>
-        <details class="aprender" style="margin-top:10px">
-          <summary>Otro mando MIDI: aprender</summary>
+        <p class="ayuda">Toca un control del dibujo para cambiar lo que hace. Lo que muevas en la K1 se ilumina aquí. En la matriz están las escenas: mantén LAYER y pulsa un pad para guardar. LAYER + Apagón enclava o suelta BLACKOUT. LAYER + Estrobo limpia y reanuda las tiras.</p>
+        <details class="aprender" id="learnPanel" style="margin-top:10px">
+          <summary>MIDI Learn · asignar un control</summary>
           <p class="ayuda">Pulsa «Aprender» y mueve o pulsa el control de tu mando que quieras para eso.</p>
+          <label class="buscar-accion">Buscar acción<input type="search" id="filtrarAccion" placeholder="Brillo, blackout, escena…" autocomplete="off"></label>
           <div class="mapa-lista" id="mapaLista"></div>
         </details>
         <div class="botones" style="margin-top:12px"><button class="btn peq" id="btnMapaFabrica">Volver al mapa de fábrica de la K1</button></div>
@@ -585,7 +703,7 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
   </section>
 
   <!-- ===================== EFECTOS ===================== -->
-  <section class="pagina activa" id="p-efectos">
+  <section class="pagina" id="p-efectos">
     <div class="seccion">
       <h2>Cómo van saliendo</h2>
       <div class="seg" id="segModo">
@@ -860,6 +978,8 @@ details.aprender summary { cursor: pointer; color: var(--acento); font-weight: 6
 //  Datos
 // =====================================================================
 const INFO = {
+  efMartillo: ['Martillo', 'Dos cabezas salen del centro en el bombo y vuelven con un eco en el contratiempo'],
+  efRiel: ['Riel', 'Dos vías a contratiempo intercambian el sentido cada compás'],
   efBarrido: ['Barrido', 'Una franja con cabeza blanca cruza todas las tiras a la vez'],
   efDiagonal: ['Diagonal', 'Barrido en escalera, cada tira de un color, ida y vuelta'],
   efContrarios: ['Contrarios', 'Unas tiras van hacia delante y otras hacia atrás'],
@@ -916,6 +1036,7 @@ const INFO = {
   efCuatroTiempos: ['Cuatro tiempos', 'La tira en cuatro tramos que se encienden golpe a golpe; cada compás, otro color'],
 };
 const CATEGORIAS = [
+  ['Hardcore y hard techno', ['efMartillo', 'efRiel']],
   ['Al ritmo de la música', ['efGolpes', 'efPersecucion', 'efBarridoRitmo', 'efEstroboCompas', 'efSubida', 'efOndasRitmo', 'efVumetro', 'efLaser', 'efAlternas', 'efCuatroTiempos']],
   ['Barridos y cometas', ['efBarrido', 'efDiagonal', 'efContrarios', 'efRebotes', 'efPendulos', 'efMeteoros', 'efCruce', 'efSerpiente', 'efBolas', 'efSolido', 'efDisparos', 'efColision', 'efPintura', 'efCortina', 'efPulsos']],
   ['Tiras enteras', ['efUnaAUna', 'efLlenarVaciar', 'efCentroFuera', 'efOlaColumnas', 'efRelampagos', 'efSirena', 'efRespiracion', 'efLatido', 'efEcualizador', 'efCarga']],
@@ -1033,19 +1154,21 @@ function enviar(cmd, clave = cmd) {
 
 async function sondear() {
   try {
-    recibir(await api('api/estado'));
+    const d = await api('api/estado');
     servidorOk = true;
+    recibir(d);
   } catch (e) {
     servidorOk = false;
     pintarConexion();
+    pintarCabina();
   }
   setTimeout(sondear, document.hidden ? 4000 : ($('#p-directo').classList.contains('activa') ? 500 : 1000));
 }
 
 function recibir(d) {
   if (!d || typeof d !== 'object') return;
-  R = d;
-  if (d.estado) S = d.estado;
+  R = {...R, ...d};
+  if ('estado' in d) S = d.estado;
   if (d.verEfectos !== undefined && d.verEfectos !== verEf) cargarEfectos(d.verEfectos);
   pintar();
 }
@@ -1063,14 +1186,17 @@ async function cargarEfectos(v) {
 // =====================================================================
 function pintar() {
   pintarConexion();
-  pintarDirecto();
-  if (!S) return;
+  pintarCabina();
+  const pagina = $('.pagina.activa').id;
+  if (pagina === 'p-directo') pintarDirecto();
+  else if (R?.directo?.ritmo) pintarRitmo(R.directo.ritmo);
+  if (!S || !servidorOk) return;
   pintarAhora();
-  pintarEfectos();
-  pintarColores();
-  pintarTiras();
-  pintarParedDirecto();
-  pintarAjustes();
+  if (pagina === 'p-efectos') pintarEfectos();
+  if (pagina === 'p-colores') pintarColores();
+  if (pagina === 'p-tiras') pintarTiras();
+  if (pagina === 'p-directo') pintarParedDirecto();
+  if (pagina === 'p-ajustes') pintarAjustes();
   if (hojaN != null) pintarHoja();
 }
 
@@ -1079,7 +1205,7 @@ function pintarConexion() {
   const ok = servidorOk && R && R.conectado;
   c.classList.toggle('ok', !!ok);
   c.classList.toggle('mal', !ok);
-  t.textContent = ok ? 'Conectado' : (servidorOk ? 'Sin Arduino' : 'Sin conexión');
+  t.textContent = ok ? (R.simulador ? 'Simulador' : 'Conectado') : (servidorOk ? 'Sin Arduino' : 'Sin conexión');
   let msg = '';
   if (!servidorOk) msg = 'No hay conexión con el ordenador del control. ¿Está abierta la ventana «Abrir control de tiras»?';
   else if (R && !R.conectado) msg = R.error || 'Conectando con el Arduino…';
@@ -1691,6 +1817,7 @@ function irA(p) {
   $$('.pagina').forEach(s => s.classList.toggle('activa', s.id === 'p-' + p));
   try { localStorage.setItem('pagina', p); } catch (e) {}
   if (p === 'directo') cargarMando();
+  if (R) pintar();
 }
 $$('.nav button').forEach(b => b.addEventListener('click', () => { irA(b.dataset.p); window.scrollTo({top: 0}); }));
 
@@ -1814,6 +1941,7 @@ function letraEscena(n) { return LETRAS[Math.floor(n / 16)] + (n % 16 + 1); }
 let avisoMandoAnt = null, aprendiaAnt = false, k1Abierto = null;
 const FRASES = [[0, 'Por tiempo'], [1, 'Cada compás'], [2, '2'], [4, '4'], [8, '8'], [16, '16 compases']];
 const CORTO = {
+  blackout: 'Blackout', resetled: 'Reset LED',
   brillo: 'Brillo', velocidad: 'Velocidad', encender: 'On / Off', apagon: 'Apagón', estrobo: 'Estrobo',
   efecto: 'Efecto ◂▸', siguiente: 'Siguiente', fijo: 'Fijo', duracion: 'Duración', colores: 'Colores ◂▸',
   azar: 'Col. azar', zonas: 'Zonas ◂▸', zonas0: 'Juntas', zonas1: 'Turnos', zonas2: 'Iguales', zonas3: 'Al revés',
@@ -1832,7 +1960,8 @@ function paginaFx() { return !!(R && R.directo && R.directo.especiales && R.dire
 function fxDe(acc) {
   const m = /^(?:fx|escena)(\d+)$/.exec(acc || '');
   if (!m || !ESC || !ESC.especiales || (acc.startsWith('escena') && !paginaFx())) return null;
-  return ESC.especiales[m[1] - 1] || null;
+  const k = Number(m[1]) - 1;
+  return ESC.especiales[acc.startsWith('escena') && R?.directo?.mando?.shift && ESC.especiales[k+16] ? k+16 : k] || null;
 }
 function nombreAccion(acc) {
   const fx = fxDe(acc);
@@ -1855,7 +1984,8 @@ function pintarDirecto() {
   if (!d) return;
   if (d.verEscenas !== verEsc) cargarEscenas(d.verEscenas);
   if (d.banco !== bancoPintado && ESC) { bancoPintado = d.banco; if (MANDO) pintarMando(); }
-  if (paginaFx() !== paginaPintada && ESC) { paginaPintada = paginaFx(); if (MANDO) pintarMando(); }
+  const paginaMatriz = paginaFx() ? (d.mando?.shift ? 2 : 1) : 0;
+  if (paginaMatriz !== paginaPintada && ESC) { paginaPintada = paginaMatriz; if (MANDO) pintarMando(); }
   pintarEscenas();
   pintarFaders();
   pintarAuto();
@@ -1889,8 +2019,8 @@ function pintarEscenas() {
     b.classList.toggle('proxima', !!e && proxima === n && (activa !== n || pend === n));
     b.classList.toggle('flash', !!e && e.estrobo > 0);
     b.style.setProperty('--c', e ? e.color : 'transparent');
-    b.title = e ? e.desc + (e.estrobo ? ' · estrobo: ' + (ESC.estrobos || [])[e.estrobo] : '')
-      + (e.pared ? ' · pared: ' + PARED[e.pared].toLowerCase() : '') : 'Vacía';
+    b.title = e ? (e.desc || '') + (e.estrobo ? ' · estrobo: ' + (ESC.estrobos || [])[e.estrobo] : '')
+      + (e.pared ? ' · pared: ' + (PARED[e.pared] || 'especial').toLowerCase() : '') : 'Vacía';
     const txt = e ? e.nombre : 'Vacía';
     if (b.dataset.txt !== txt) {
       b.dataset.txt = txt;
@@ -1931,7 +2061,39 @@ function pintarEscenas() {
   $('#bannerLim').classList.toggle('oculto', !S || S.v < 3 || S.l !== 0);
   $('#escAyuda').textContent = {poner: 'Toca una para ponerla', asignar: 'Toca un botón y elige su escena', guardar: 'Toca dónde guardar lo que se ve ahora'}[modoEsc];
 }
+const juegosPared = ['Seguir la escena', 'Martillo', 'Riel', 'Sólido', 'Pulso', 'Contratiempo', 'Ola'];
+$('#paredJuego').replaceChildren(...juegosPared.map((nombre, i) => h('option', {value:i}, nombre)));
+$('#paredTema').replaceChildren(h('option', {value:0}, 'Paleta del techo'),
+  ...TEMAS.slice(1,14).map(([nombre], i) => h('option', {value:i + 1}, nombre)));
+function enviarJuegoPared() {
+  tocar('juegoPared');
+  const juego = +$('#paredJuego').value;
+  const tema = +$('#paredTema').value;
+  const brillo = +$('#paredBrillo').value;
+  enviar(`J ${juego} ${tema} ${brillo}`, 'J');
+}
+['paredJuego', 'paredTema', 'paredBrillo'].forEach(id => $('#' + id).addEventListener('change', enviarJuegoPared));
+$('#paredBrillo').addEventListener('input', e => {
+  tocar('juegoPared');
+  $('#paredPorcentaje').textContent = Math.round(e.target.value / 255 * 100) + ' %';
+  rangoPinta(e.target);
+});
 function pintarParedDirecto() {
+  const independiente = S && S.jp != null;
+  const habilitada = !!independiente && !!S.pa && R?.conectado;
+  const juego = $('#paredJuego'), tema = $('#paredTema'), brillo = $('#paredBrillo');
+  if (independiente && !tocando('juegoPared')) {
+    juego.value = S.jp;
+    tema.value = S.jt;
+    brillo.value = S.jb;
+    $('#paredPorcentaje').textContent = Math.round(S.jb / 255 * 100) + ' %';
+    rangoPinta(brillo);
+  }
+  juego.disabled = !habilitada;
+  tema.disabled = brillo.disabled = !habilitada || +juego.value === 0;
+  $('#paredGuia').textContent = !independiente ? 'Necesita el firmware con escenas independientes.'
+    : !S.pa ? 'Indica los LED de pared en la pestaña Tiras.'
+    : +juego.value === 0 ? 'La escena de techo decide qué hace la pared.' : 'La pared conserva este juego al cambiar la escena de techo.';
   const ch = $('#chipsPared');
   if (!ch.children.length) ch.replaceChildren(...PARED.map((t, v) => h('button', {class: 'chip', 'data-v': v}, t)));
   const p = paredActual(), v4 = !!S && (+S.v || 0) >= 4;
@@ -2370,7 +2532,7 @@ function pintarRitmo(r) {
   $('#bpm').replaceChildren(hay ? r.bpm.toFixed(1) : '—', ...(hay ? [h('small', {}, 'BPM')] : []));
   const f = $('#fuente');
   f.className = 'fuente ' + (r.fuente || '');
-  f.textContent = {midi: 'Traktor', link: 'Link', tap: 'TAP', manual: 'A mano'}[r.fuente] || (r.parado ? 'Traktor parado' : 'Sin ritmo');
+  f.textContent = {midi: 'Traktor', link: 'Link', tap: 'TAP', manual: 'A mano', audio: 'Audio'}[r.fuente] || (r.parado ? 'Traktor parado' : 'Sin ritmo');
   ritmoRef = hay && r.msGolpe ? {t: performance.now(), falta: r.falta, ms: r.msGolpe, golpe: r.golpe} : null;
   $$('#segMult button').forEach(b => b.classList.toggle('sel', +b.dataset.v === r.mult));
   const midi = r.fuente === 'midi';
@@ -2382,6 +2544,7 @@ function pintarRitmo(r) {
   if (midi) ayuda = r.segura ? 'El ritmo llega de Traktor. «Uno» marca el primer golpe del compás si no cae donde toca.'
     : 'Llega el reloj de Traktor, pero no se sabe dónde cae el uno: pulsa «Uno» justo en el primer golpe de un compás (o para y vuelve a poner en marcha el reloj de Traktor).';
   else if (r.fuente === 'link') ayuda = `El ritmo llega por Link (${equipos(lk.equipos)} en la red con LINK encendido). El uno es el de Link; si no cae donde toca, pulsa «Uno».`;
+  else if (r.fuente === 'audio') ayuda = 'El oído sigue los bombos de la entrada de audio.';
   else if (r.parado) ayuda = 'Traktor ha parado el reloj: pulsa play en su Master Clock para seguir.';
   else if (lk.midiendo && lk.seguir) ayuda = 'Hay Link en la red: ajustando la hora con ese equipo…';
   else if (hay) ayuda = 'Ritmo de TAP / a mano. Si Traktor manda su reloj, se usa el de Traktor.';
@@ -2404,9 +2567,10 @@ function pintarRitmo(r) {
     if (!tocando('vr')) $('#swVelRitmo').checked = !!S.vr;
   }
 }
+const lucesGolpe = $$('#golpes i');
 function animarGolpes() {
   requestAnimationFrame(animarGolpes);
-  const puntos = $$('#golpes i');
+  const puntos = lucesGolpe;
   if (!ritmoRef) { puntos.forEach(p => p.classList.remove('on', 'uno')); return; }
   const {t, falta, ms, golpe} = ritmoRef;
   const x = (performance.now() - t - falta) / ms;          // golpes desde el siguiente (negativo: aún no ha llegado)
@@ -2483,7 +2647,9 @@ function pintarMando() {
   MANDO.mapa.forEach(e => { porAcc[e.acc] = e; });
   const filas = [];
   let grupo = null;
+  const buscar = $('#filtrarAccion').value.toLocaleLowerCase('es').trim();
   MANDO.acciones.forEach(a => {
+    if (buscar && !(a.nombre + ' ' + a.id + ' ' + a.grupo).toLocaleLowerCase('es').includes(buscar)) return;
     if (a.grupo !== grupo) { grupo = a.grupo; filas.push(h('div', {class: 'mapa-grupo'}, grupo)); }
     const e = porAcc[a.id];
     const aprende = R && R.directo && R.directo.mando.aprende === a.id;
@@ -2493,7 +2659,7 @@ function pintarMando() {
     bQ.disabled = !e;
     bQ.addEventListener('click', () => mando({accion: 'quitar', id: a.id}));
     filas.push(h('div', {class: 'mapa-fila' + (aprende ? ' aprende' : '')},
-      h('div', {class: 'crece'}, h('b', {}, a.nombre), h('small', {}, e ? e.control + (e.can != null ? ` · canal ${e.can + 1}` : '') : 'Sin asignar')), bA, bQ));
+      h('div', {class: 'crece'}, h('b', {}, a.nombre), h('small', {}, e ? e.control + (e.origen ? ' · ' + e.origen : '') + (e.can != null ? ` · canal ${e.can + 1}` : '') : 'Sin asignar')), bA, bQ));
   });
   $('#mapaLista').replaceChildren(...filas);
 }
@@ -2550,13 +2716,116 @@ function cerrarK1() { $('#veloK1').classList.remove('abierto'); k1Abierto = null
 $('#k1Cerrar').addEventListener('click', cerrarK1);
 $('#veloK1').addEventListener('click', (e) => { if (e.target.id === 'veloK1') cerrarK1(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && k1Abierto) cerrarK1(); });
+$('#irLearn').addEventListener('click', () => {
+  $('#learnPanel').open = true;
+  $('#learnPanel').scrollIntoView({block:'start'});
+  $('#filtrarAccion').focus({preventScroll:true});
+});
+$('#filtrarAccion').addEventListener('input', pintarMando);
 $('#btnCancelarAprende').addEventListener('click', () => mando({accion: 'cancelar'}));
 $('#btnMapaFabrica').addEventListener('click', () => {
   if (confirm('¿Volver al mapa de fábrica de la Xone:K1?\n\nSe pierde lo que hayas cambiado en el mando.')) mando({accion: 'fabrica'}).then(() => aviso('Mapa de fábrica'));
 });
 
+// Cabina, monitor USB y retorno de los fotogramas del simulador
+const accionesCabinaPendientes = new Set();
+const conUnidad = (n, unidad) => Number.isFinite(n) ? Math.round(n) + ' ' + unidad : '—';
+
+function pintarCabina() {
+  const d = R?.directo;
+  const online = !!(servidorOk && R?.conectado);
+  const e = d?.estrobo;
+  const negro = !!e?.blackout;
+  const boton = $('#blackout');
+  boton.setAttribute('aria-pressed', String(negro));
+  boton.textContent = negro ? 'SALIR DE BLACKOUT' : 'BLACKOUT';
+  boton.disabled = !servidorOk || !e || accionesCabinaPendientes.has('blackout');
+  $('#resetLed').disabled = !online || accionesCabinaPendientes.has('reset') || (S?.v ?? 0) < 5;
+  $('#resetLed').title = online && S?.v < 5 ? 'Requiere firmware v5' : 'Limpiar las tiras y reanudar el efecto';
+  $('#btnPower').disabled = !online;
+  const esc = d?.escena != null && ESC?.escenas?.[d.escena];
+  const escena = esc ? letraEscena(d.escena) + ' · ' + esc.nombre : 'EFECTO EN CURSO';
+  $('#escenaEnCabina').textContent = negro ? 'BLACKOUT · ' + escena : escena;
+  if (!online) {
+    $('#ahoraNombre').textContent = 'Sin señal';
+    $('#ahoraSub').textContent = R?.error || '';
+  }
+  const o = d?.oido;
+  $('#oidoToggle').disabled = !o || !servidorOk;
+  $('#oidoToggle').textContent = o?.activo ? 'Desactivar oído' : 'Activar oído';
+  $('#oidoToggle').setAttribute('aria-pressed', String(!!o?.activo));
+  $('#oidoNivel').value = servidorOk && o ? o.nivel : 0;
+  $('#oidoEstado').textContent = o?.error || (o?.dispositivo ? o.dispositivo + ' · ' : '') + (o?.estado || 'Sin entrada');
+  const mando = d?.mando;
+  $('#feedbackEstado').textContent = mando ? (mando.feedback || 'Sin retorno MIDI') +
+    (mando.canal ? ' · canal ' + mando.canal : '') : 'Sin señal MIDI';
+  const diag = R?.diagnostico || {};
+  $('#diagBreve').textContent = !online ? 'Sin señal' : 'Ida y vuelta ' + conUnidad(diag.rttMs, 'ms');
+  $('#diagEdad').textContent = conUnidad(diag.sinDatosMs, 'ms');
+  $('#diagPuerto').textContent = R?.puerto || '—';
+  $('#diagOrdenes').textContent = diag.ordenes ?? '—';
+  $('#diagFallos').textContent = diag.fallos ?? '—';
+  $('#diagRecon').textContent = diag.reconexiones ?? '—';
+  $('#diagCausa').textContent = diag.causa || '';
+  $('#visor').classList.toggle('oculto', !R?.simulador);
+}
+
+async function cabina(accion) {
+  const activar = !R?.directo?.estrobo?.blackout;
+  const boton = accion === 'reset' ? $('#resetLed') : $('#blackout');
+  if (boton.disabled) return;
+  accionesCabinaPendientes.add(accion);
+  boton.disabled = true;
+  try {
+    const d = await api('api/cabina', accion === 'reset' ? {accion} : {accion, valor:activar});
+    if (d.directo) recibir(d);
+    if (!d.ok) throw new Error(d.error || 'Orden rechazada');
+    if (accion === 'reset') aviso('RESET LED completado');
+  } catch (e) { aviso(e.message || 'Se perdió la conexión con el control', true); }
+  finally { accionesCabinaPendientes.delete(accion); pintarCabina(); }
+}
+$('#resetLed').addEventListener('click', () => cabina('reset'));
+$('#blackout').addEventListener('click', () => cabina('blackout'));
+$('#oidoToggle').addEventListener('click', () => mando({accion:'oido', valor:!R?.directo?.oido?.activo}));
+
+const lienzo = $('#vistaLeds');
+const pincel = lienzo.getContext('2d');
+const visor = $('#visor');
+let visorVisible = false;
+new IntersectionObserver(entries => { visorVisible = entries[0].isIntersecting; }).observe(visor);
+function dibujarTiras(tiras) {
+  if (!pincel || !Array.isArray(tiras)) return;
+  // La anchura lógica conserva un punto por LED incluso en pantallas pequeñas.
+  const largo = Math.max(1, ...tiras.map(t => t.length));
+  const filas = Math.max(1, tiras.length);
+  if (lienzo.width !== largo || lienzo.height !== filas * 3) {
+    lienzo.width = largo;
+    lienzo.height = filas * 3;
+  }
+  pincel.fillStyle = '#090b0d';
+  pincel.fillRect(0, 0, largo, filas * 3);
+  tiras.forEach((tira, y) => tira.forEach((color, x) => {
+    pincel.fillStyle = '#' + color;
+    pincel.fillRect(x, y * 3, 1, 2);
+  }));
+  $('#visorEscala').textContent = tiras.length ? tiras.length + ' tiras · ' + (S?.nl || largo) + ' LED por tira' : 'Esperando fotograma…';
+}
+async function actualizarVisor() {
+  const activo = !document.hidden && R?.simulador && visorVisible;
+  if (activo) {
+    try {
+      if (!servidorOk || !R.conectado) dibujarTiras([]);
+      else dibujarTiras((await api('api/pixeles')).pixeles);
+    } catch (e) { dibujarTiras([]); }
+  }
+  setTimeout(actualizarVisor, activo ? 100 : 600);
+}
+actualizarVisor();
+
 // arranque
-try { const p = localStorage.getItem('pagina'); if (p && $('#p-' + p)) irA(p); } catch (e) {}
+let paginaInicial = 'directo';
+try { const p = localStorage.getItem('pagina'); if (['directo', 'efectos', 'colores', 'tiras', 'ajustes'].includes(p)) paginaInicial = p; } catch (e) {}
+irA(paginaInicial);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) api('api/estado').then(recibir).catch(() => {}); });
 construirFaders();
 sondear();

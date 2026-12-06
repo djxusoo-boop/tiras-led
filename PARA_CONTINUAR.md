@@ -1,3 +1,15 @@
+# Continuación de PRISON LED CONTROL 2.0
+
+Actualizado el 6 de diciembre de 2026. Rama feature/prison-led-control-2.0.
+
+La implementación, las pruebas y los límites están en [PRISON_LED_2.0.md](PRISON_LED_2.0.md). Se conservan debajo las notas históricas. Las direcciones y dispositivos de esas notas necesitan verificación física.
+
+Esta versión incorpora 56 efectos, 176 escenas, 22 FX, seis escenas independientes para paredes, firmware v5, watchdog, recuperación serie, MIDI Learn mejorado, retorno K1, diagnóstico y simulador con el sketch real. La EEPROM de configuración v4 sigue siendo compatible. Las escenas editadas conservan sus índices.
+
+Para ensayar, ejecutar python3 control_tiras.py --simular. Para probar, python3 -m unittest discover -s tests -v. Compilar Uno/Mega con -mcall-prologues. La prueba física en Arduino, K1, Audio 6 y Raspberry permanece pendiente.
+
+---
+
 # Tiras LED: cómo está y cómo seguir
 
 Para quien siga mejorando la app. El manual de uso es `LEEME.txt`; esto es lo de dentro.

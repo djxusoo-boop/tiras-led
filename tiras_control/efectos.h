@@ -391,8 +391,32 @@ void barra(uint8_t *d, uint8_t n, uint8_t niv, uint8_t pic) {
   if (pic) for (uint8_t k = pic; k < pic + 2 && k < n; k++) d[k] = 0xFF;
 }
 
+// Escena autónoma del tramo de pared, comparte únicamente el reloj musical.
+uint8_t escenaPared = 0, temaPared = 0, brilloPared = 255;
+void paredEscena() {
+  uint8_t f = faseGolpe();
+  for (uint8_t q = 0; q < nTiras; q++) {
+    uint8_t *d = tiraMem(q);
+    for (uint8_t i = 0; i < nPared; i++) {
+      uint8_t v = 255, c = (q + (nGolpe >> 2)) & 3;
+      uint8_t pos = (uint16_t)f * nPared >> 8;
+      if (escenaPared == 1) {
+        int distancia = absi(2 * i - nPared);
+        v = absi(distancia - pos) < 4 ? 255 - f : 0;
+      } else if (escenaPared == 2) {
+        int destino = (q & 1) ? nPared - 1 - pos : pos;
+        v = absi(i - destino) < 3 ? 255 : 0;
+      } else if (escenaPared == 4) v = cuad(255 - f);
+      else if (escenaPared == 5) v = f >= 128 ? cuad((255 - f) * 2) : 0;
+      else if (escenaPared == 6) v = seno(f + i * 8 + q * 32);
+      d[i] = codificar((uint16_t)v * brilloPared / 255, c);
+    }
+  }
+}
+
 void pintarPared() {
   if (!nPared) return;
+  if (escenaPared) { paredEscena(); return; }
   bool nuevo = nGolpe != golpePared;
   golpePared = nGolpe;
   uint8_t f = faseGolpe(), x = 0;
@@ -566,20 +590,25 @@ void efSerpiente() {
 
 // Bolas que rebotan con gravedad contra el principio de las tiras
 void efBolas() {
-  float h[MAX_TIRAS], v[MAX_TIRAS];
-  for (uint8_t t = 0; t < MAX_TIRAS; t++) { int a = nL - 5 - t * 15; h[t] = a > 0 ? a : 0; v[t] = 0; }
+  // Posición y velocidad en dieciseisavos de LED. Evita emular float en el Uno.
+  int16_t h[MAX_TIRAS], v[MAX_TIRAS] = {};
+  int16_t tope = nL > 3 ? (nL - 3) * 16 : 0;
+  for (uint8_t t = 0; t < nT; t++) {
+    int a = nL - 5 - t * 15;
+    h[t] = a > 0 ? a * 16 : 0;
+  }
   while (sigue()) {
-    fundir(175);   // estela visible detras de cada bola
+    fundir(175);
     for (uint8_t t = 0; t < nT; t++) {
-      v[t] -= 0.16f;   // caida un poco mas flotante
+      v[t] -= 3;
       h[t] += v[t];
       if (h[t] <= 0) {
         h[t] = 0;
-        v[t] = -v[t] * 0.86f;   // rebote con mas vida
-        if (v[t] < 1.5f) v[t] = 6.0f + azar(20) * 0.1f;   // se relanza
+        v[t] = -v[t] * 7 / 8;
+        if (v[t] < 24) v[t] = 96 + azar(31);
       }
-      if (h[t] > nL - 3) { h[t] = nL - 3; v[t] = 0; }
-      puntoSuave(t, (int16_t)(h[t] * 16), 255, t % 4, 4);   // bola mas ancha
+      if (h[t] > tope) { h[t] = tope; v[t] = 0; }
+      puntoSuave(t, h[t], 255, t % 4, 4);
     }
     mostrar();
   }
@@ -1580,6 +1609,40 @@ void pruebaTramos() {
 }
 
 // =====================================================================
+// Dos cabezas salen del centro al bombo. En el contratiempo aparece un eco
+// más corto y oscuro. El primer golpe de cada compás abre todas las calles.
+void efMartillo() {
+  while (sigue()) {
+    uint8_t f = faseGolpe(), ataque = f & 127;
+    int radio = (uint16_t)ataque * mitad >> 7;
+    bool eco = f >= 128;
+    fundir(158);
+    for (uint8_t t = 0; t < nT; t++) {
+      if ((nGolpe & 3) && ((t ^ nGolpe) & 1)) continue;
+      int r = eco ? radio / 2 : radio;
+      uint8_t v = eco ? 120 : 255 - ataque;
+      segmento(t, mitad - r - 2, mitad - r, v, nGolpe & 3);
+      segmento(t, mitad + r, mitad + r + 2, v, nGolpe & 3);
+    }
+    mostrar();
+  }
+}
+
+// Pares e impares intercambian la salida y el retorno cada compás.
+void efRiel() {
+  while (sigue()) {
+    uint8_t f = faseGolpe();
+    fundir(182);
+    for (uint8_t t = 0; t < nT; t++) {
+      uint8_t fase = f + ((t & 1) ? 128 : 0);
+      int pos = (uint16_t)fase * nL >> 8;
+      if ((t ^ (nGolpe >> 2)) & 1) pos = nL - 1 - pos;
+      segmento(t, pos - 4, pos, 255, (t + (nGolpe >> 2)) & 3);
+    }
+    mostrar();
+  }
+}
+
 //              LISTA DE EFECTOS (funcion, segundos por defecto)
 //  El Arduino los numera en este orden y control_tiras.py saca de aqui sus nombres
 //  (la app los reconoce por el nombre). Los nuevos, siempre al final.
@@ -1598,7 +1661,8 @@ void pruebaTramos() {
   X(efOlas, 10)       X(efApilar, 12)       X(efAlterno, 9)      X(efEstrellas, 7)   \
   X(efGolpes, 8)      X(efPersecucion, 8)   X(efBarridoRitmo, 8) X(efEstroboCompas, 8) \
   X(efSubida, 10)     X(efOndasRitmo, 8)    X(efVumetro, 8)      X(efLaser, 8)       \
-  X(efAlternas, 8)    X(efCuatroTiempos, 8)
+  X(efAlternas, 8)    X(efCuatroTiempos, 8)    \
+  X(efMartillo, 8)     X(efRiel, 8)
 
 typedef void (*Efecto)();
 struct Entrada { Efecto f; uint8_t segundos; };

@@ -23,6 +23,8 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
+import shutil
 import threading
 import time
 import webbrowser
@@ -72,11 +74,12 @@ VIDS_EXCLUIR = {0x303A}
 # Solo se dejan pasar al Arduino estas órdenes (ver tiras_control.ino)
 ORDEN_VALIDA = re.compile(
     r'^(?:\?|L|N|R'
-    r'|[OBVDIMETP] \d{1,3}'
+    r'|[OBVDIMETPSU] \d{1,3}'
     r'|F [0-2]'
-    r'|W \d{1,3} \d \d'
+    r'|J [0-6] \d{1,2} \d{1,3}'
+    r'|W \d{1,3} \d{1,2} \d'
     r'|Y \d{1,3} \d{1,2} [01]'
-    r'|Q [0-9A-Fa-f]{16} \d{1,2} \d \d \d{1,3}(?: \d \d)?'
+    r'|Q [0-9A-Fa-f]{16} \d{1,2} \d \d \d{1,3}(?: \d{1,2} \d)?'
     r'|A \d{1,3} [01]'
     r'|X \d{1,3} \d{1,3} \d{1,3} \d{1,3}'
     r'|C(?: [0-9A-Fa-f]{6}){4}'
@@ -116,7 +119,7 @@ def guardar_zonas(nombres):
     os.replace(tmp, ARCHIVO_ZONAS)
 
 MANIFIESTO = {
-    'name': 'Tiras LED', 'short_name': 'Tiras LED', 'start_url': '/',
+    'name': 'PRISON LED CONTROL 2.0', 'short_name': 'PRISON LED', 'start_url': '/',
     'display': 'standalone', 'background_color': '#0b0e14', 'theme_color': '#0b0e14',
     'icons': [{'src': 'icono.png', 'sizes': '180x180', 'type': 'image/png'}],
 }
@@ -141,10 +144,28 @@ class ErrorArduino(Exception):
     pass
 
 
+class SesionSerie:
+    """Una transacción pendiente solo puede completarse en el puerto que la inició."""
+    def __init__(self, puerto):
+        self.puerto = puerto
+        self.respuestas = queue.Queue()
+        self.listo = threading.Event()
+        self.hola = threading.Event()
+        self.fin = threading.Event()
+        self.motivo = None
+        self.ultimo_rx = self.ultimo_ok = self.telemetria = time.monotonic()
+
+
 class Arduino:
     """Conexión con el Arduino. Un hilo lee todo lo que llega; las órdenes van de una en una."""
 
-    def __init__(self, puerto=None):
+    def __init__(self, puerto=None, fabrica=None):
+        self.fabrica = fabrica
+        self.sesion = None
+        self.pixeles = []
+        self.conexiones = self.fallos = self.ordenes = 0
+        self.rtt = self.causa = None
+        self._parar = threading.Event()
         self.puerto_pedido = puerto
         self.ser = None
         self.puerto = None
@@ -157,11 +178,9 @@ class Arduino:
         self.t_efecto = None        # cuándo empezó el efecto actual
         self.version = None
         self._orden = threading.Lock()
-        self._listo = threading.Event()
-        self._hola = threading.Event()
-        self._resp = queue.Queue()
         self._ultimo_aviso = None
-        threading.Thread(target=self._bucle, daemon=True).start()
+        self._hilo = threading.Thread(target=self._bucle, daemon=True, name="arduino")
+        self._hilo.start()
 
     # ---------------- avisos en la ventana ----------------
     def _avisar(self, texto):
@@ -171,13 +190,18 @@ class Arduino:
 
     # ---------------- conexión ----------------
     def _abrir(self):
-        puerto = self.puerto_pedido or buscar_puerto()
+        try:
+            puerto = 'Simulador' if self.fabrica else self.puerto_pedido or buscar_puerto()
+        except (OSError, serial.SerialException) as exc:
+            self.error = f'Error al buscar el puerto: {exc}'
+            return False
         if not puerto:
             self.error = 'No encuentro el Arduino. ¿Está enchufado por USB?'
             self._avisar(self.error)
             return False
         try:
-            ser = serial.Serial(puerto, BAUDIOS, timeout=0.2, exclusive=True)
+            ser = self.fabrica() if self.fabrica else serial.Serial(
+                puerto, BAUDIOS, timeout=0.2, write_timeout=0.5, exclusive=True)
         except (serial.SerialException, OSError, ValueError) as e:
             texto = str(e)
             if 'busy' in texto.lower() or 'ocupado' in texto.lower() or 'lock' in texto.lower():
@@ -187,69 +211,103 @@ class Arduino:
                 self.error = f'No puedo abrir {puerto}: {texto}'
             self._avisar(self.error)
             return False
+        sesion = self.sesion = SesionSerie(ser)
+        self.version = self.efectos = self.ma = self.ma_pedido = None
         self.ser, self.puerto = ser, puerto
         self.estado = None
         self.error = 'Conectando con el Arduino…'
         self._avisar(f'Puerto {puerto} abierto, esperando al Arduino…')
-        self._hola.clear()
-        threading.Thread(target=self._iniciar, args=(ser,), daemon=True).start()
+        threading.Thread(target=self._iniciar, args=(sesion,), daemon=True).start()
         return True
 
-    def _cerrar(self, motivo):
-        ser, self.ser = self.ser, None
-        try:
-            ser.close()
-        except Exception:
-            pass
-        self.estado = None
-        self.error = motivo
-        self._avisar(motivo)
-        self._listo.set()
+    def _invalidar(self, sesion, motivo):
+        if not sesion.fin.is_set():
+            sesion.motivo = motivo
+            sesion.fin.set()
+            sesion.listo.set()
+            sesion.hola.set()
+            sesion.respuestas.put(None)
 
-    def _iniciar(self, ser):
-        # Al abrir el puerto el Arduino se reinicia: esperamos su saludo.
-        self._hola.wait(6)
-        while self.ser is ser:
-            try:
-                self.orden('?')
-                self.orden('L')
-                self.error = None
-                self._avisar(f'Arduino conectado en {self.puerto} (programa v{self.version or "?"}). '
-                             f'{len(self.efectos or [])} efectos.')
+    def cerrar(self):
+        self._parar.set()
+        if self.sesion:
+            self._invalidar(self.sesion, 'Control cerrado')
+        self._hilo.join(timeout=3)
+
+    def _iniciar(self, sesion):
+        sesion.hola.wait(5)
+        try:
+            if DIRECTO and DIRECTO.estrobo.blackout:
+                self.orden('F 1', sesion=sesion)
+            self.orden('?', sesion=sesion)
+            self.orden('L', sesion=sesion)
+            if not self.estado or not self.efectos:
+                raise ErrorArduino('Respuesta de identificación incompleta')
+            if sesion.fin.is_set():
                 return
-            except ErrorArduino:
-                self.error = ('El Arduino no contesta. ¿Tiene cargado el programa «tiras_control»? '
-                              'Súbelo con «Subir programa al Arduino».')
-                self._avisar(self.error)
-            time.sleep(5)
+            self.conexiones += 1
+            self.error = None
+            self._avisar(f'Arduino conectado en {self.puerto}. {len(self.efectos)} efectos.')
+            while not sesion.fin.wait(2):
+                if time.monotonic() - sesion.ultimo_ok >= 1.8:
+                    self.orden('?', espera=1.5, sesion=sesion)
+        except ErrorArduino as exc:
+            self._invalidar(sesion, str(exc))
 
     def _bucle(self):
-        while True:
-            if self.ser is None:
-                if not self._abrir():
-                    time.sleep(2)
+        while not self._parar.is_set():
+            if not self._abrir():
+                self._parar.wait(2)
                 continue
+            sesion = self.sesion
             try:
-                linea = self.ser.readline()
-            except Exception as e:
-                self._cerrar(f'Se ha perdido la conexión con el Arduino ({e.__class__.__name__}). Reintentando…')
-                time.sleep(1)
-                continue
-            if linea:
-                self._recibir(linea.decode('ascii', 'replace').strip())
+                while not sesion.fin.is_set() and not self._parar.is_set():
+                    linea = sesion.puerto.readline()
+                    if linea and not sesion.fin.is_set():
+                        self._recibir(linea.decode('ascii', 'replace').strip(), sesion)
+                    if self.error is None and (self.estado or {}).get('v', 0) >= 4:
+                        if time.monotonic() - sesion.telemetria > 8:
+                            self._invalidar(sesion, 'El motor lleva 8 s sin enviar telemetría')
+            except (OSError, serial.SerialException, ValueError) as exc:
+                self._invalidar(sesion, f'Puerto interrumpido ({exc})')
+            finally:
+                self._invalidar(sesion, 'Control cerrado')
+                self.ser = None
+                try:
+                    sesion.puerto.close()
+                except OSError:
+                    pass
+                with self._orden:
+                    self.estado = None
+                    self.sesion = None
+                    self.pixeles = []
+                if not self._parar.is_set():
+                    self.fallos += 1
+                    self.causa = sesion.motivo
+                    self.error = f'{self.causa}. Reconectando…'
+                    self._avisar(self.error)
+                    self._parar.wait(1)
 
-    # ---------------- lo que llega del Arduino ----------------
-    def _recibir(self, texto):
+    def _recibir(self, texto, sesion):
         if not texto:
             return
+        sesion.ultimo_rx = time.monotonic()
         if texto == '!':
-            self._listo.set()
+            sesion.listo.set()
         elif texto.startswith('#hola'):
+            if sesion.hola.is_set() or self.error is None:
+                self._invalidar(sesion, 'El firmware ha vuelto a arrancar')
             self.version = texto[5:].strip()
-            self._hola.set()
+            sesion.hola.set()
+        elif self.fabrica and texto.startswith('#pix '):
+            try:
+                self.pixeles = json.loads(texto[5:])
+            except ValueError:
+                pass
         elif texto.startswith('#m '):
             try:
                 partes = [int(x) for x in texto[3:].split()]
+                sesion.telemetria = time.monotonic()
                 self.ma = partes[0]
                 self.ma_pedido = partes[1] if len(partes) > 1 else partes[0]
             except (ValueError, IndexError):
@@ -259,12 +317,16 @@ class Arduino:
         elif texto.startswith('#'):
             pass
         else:
-            self._resp.put(texto)
+            if texto.startswith('{'):
+                self._nuevo_estado(texto)
+            sesion.respuestas.put(texto)
 
     def _nuevo_estado(self, texto, evento=False):
         try:
             d = json.loads(texto)
         except ValueError:
+            return
+        if not isinstance(d, dict):
             return
         anterior = self.estado
         self.estado = d
@@ -297,6 +359,8 @@ class Arduino:
         p = linea.split('|')
         try:
             n = int(p[0])
+            if not 0 <= n < 64:
+                return
             if len(p) >= 7:
                 ident, p = p[1], p[1:]
             elif len(p) == 6:
@@ -314,65 +378,48 @@ class Arduino:
         self.efectos = lista
 
     # ---------------- órdenes ----------------
-    def orden(self, cmd, espera=4.0):
-        """Envía una orden y devuelve las líneas de la respuesta. cmd puede ser una función
-        que da la orden: se llama justo cuando el Arduino ya escucha (para el ritmo, que va al ms)."""
+    def orden(self, cmd, espera=4.0, sesion=None):
+        sesion = sesion or self.sesion
         with self._orden:
-            ser = self.ser
-            if ser is None:
-                raise ErrorArduino(self.error or 'El Arduino no está conectado')
-            while True:
-                try:
-                    self._resp.get_nowait()
-                except queue.Empty:
-                    break
+            if sesion is None or sesion is not self.sesion or sesion.fin.is_set():
+                raise ErrorArduino(self.error or 'El Arduino está desconectado')
+            inicio = time.monotonic()
             try:
-                # '@' = "atiéndeme"; el Arduino contesta "!" en cuanto termina la imagen que está enviando
-                for _ in range(6):
-                    self._listo.clear()
-                    ser.write(b'@')
-                    if self._listo.wait(0.5) and self.ser is ser:
+                sesion.listo.clear()
+                sesion.puerto.write(b'@')
+                if not sesion.listo.wait(1) or sesion.fin.is_set():
+                    raise TimeoutError('No llegó el acuse del Arduino')
+                orden = cmd() if callable(cmd) else cmd
+                sesion.puerto.write(orden.encode('ascii') + b'\n')
+                lineas = []
+                limite = time.monotonic() + espera
+                while True:
+                    linea = sesion.respuestas.get(timeout=max(0, limite - time.monotonic()))
+                    if linea is None or sesion.fin.is_set():
+                        raise OSError('Conexión interrumpida')
+                    if linea == 'FIN':
                         break
-                else:
-                    raise ErrorArduino('El Arduino no contesta')
-                if callable(cmd):
-                    try:
-                        cmd = cmd()
-                    except Exception:
-                        cmd = '?'
-                ser.write(cmd.encode('ascii') + b'\n')
-            except (serial.SerialException, OSError) as e:
-                raise ErrorArduino(f'Error de comunicación: {e}')
-            lineas = []
-            limite = time.monotonic() + espera
-            while True:
-                resto = limite - time.monotonic()
-                if resto <= 0:
-                    raise ErrorArduino('El Arduino no terminó de contestar')
-                try:
-                    linea = self._resp.get(timeout=min(resto, 0.5))
-                except queue.Empty:
-                    if self.ser is not ser:
-                        raise ErrorArduino('Se ha perdido la conexión')
-                    continue
-                if linea == 'FIN':
-                    break
-                lineas.append(linea)
-        cambia_lista = False
-        error = None
-        for linea in lineas:
-            if linea.startswith('{'):
-                self._nuevo_estado(linea)
-            elif re.match(r'^\d+\|', linea):
-                self._linea_efecto(linea)
-                cambia_lista = True
-            elif linea.startswith('ERR'):
-                error = linea[3:].strip()
-        if cambia_lista:
-            self.ver_efectos += 1
-        if error:
-            raise ErrorArduino(f'El Arduino no acepta la orden ({error})')
-        return lineas
+                    lineas.append(linea)
+            except (OSError, serial.SerialException, queue.Empty) as exc:
+                motivo = str(exc) or 'El Arduino no terminó de contestar'
+                self._invalidar(sesion, motivo)
+                raise ErrorArduino(motivo) from exc
+            except Exception:
+                self._invalidar(sesion, 'Transacción interrumpida')
+                raise
+            sesion.ultimo_ok = time.monotonic()
+            self.rtt = round((sesion.ultimo_ok - inicio) * 1000, 1)
+            self.ordenes += 1
+            cambia_lista = False
+            for linea in lineas:
+                if linea.startswith('ERR'):
+                    raise ErrorArduino(f'El Arduino no acepta la orden ({linea[3:].strip()})')
+                if re.match(r'^\d+\|', linea):
+                    self._linea_efecto(linea)
+                    cambia_lista = True
+            if cambia_lista:
+                self.ver_efectos += 1
+            return lineas
 
     def resumen(self):
         t = None
@@ -389,7 +436,12 @@ class Arduino:
         elif e and e.get('n') is not None and e.get('n') != len(NOMBRES):
             aviso = ('El programa del Arduino no es el de esta carpeta (los efectos no coinciden): '
                      'súbelo otra vez con «Subir programa al Arduino».')
+        sesion = self.sesion
         return {
+            'simulador': bool(self.fabrica),
+            'diagnostico': {'rttMs': self.rtt, 'ordenes': self.ordenes, 'fallos': self.fallos,
+                            'reconexiones': max(0, self.conexiones - 1), 'causa': self.causa,
+                            'sinDatosMs': round((time.monotonic() - sesion.ultimo_rx) * 1000) if sesion else None},
             'conectado': self.ser is not None and self.estado is not None and self.error is None,
             'puerto': self.puerto, 'error': self.error, 'estado': self.estado,
             'ma': self.ma, 'maPedido': self.ma_pedido, 'transcurrido': t,
@@ -404,7 +456,7 @@ URLS = []
 
 
 class Web(BaseHTTPRequestHandler):
-    server_version = 'ControlTiras/1'
+    server_version = 'PrisonLED/2.0'
 
     def log_message(self, formato, *args):
         pass
@@ -440,6 +492,8 @@ class Web(BaseHTTPRequestHandler):
             self._enviar(200, json.dumps(MANIFIESTO).encode('utf-8'), 'application/manifest+json')
         elif ruta == '/api/estado':
             self._json(resumen())
+        elif ruta == '/api/pixeles':
+            self._json({'pixeles': ARD.pixeles})
         elif ruta == '/api/efectos':
             self._json({'efectos': ARD.efectos, 'verEfectos': ARD.ver_efectos})
         elif ruta == '/api/escenas':
@@ -461,7 +515,7 @@ class Web(BaseHTTPRequestHandler):
             return None
         try:
             largo = int(self.headers.get('Content-Length') or 0)
-            if largo > 2000:
+            if not 0 <= largo <= 2000:
                 raise ValueError
             datos = json.loads(self.rfile.read(largo) or b'{}')
             if not isinstance(datos, dict):
@@ -473,12 +527,26 @@ class Web(BaseHTTPRequestHandler):
 
     def do_POST(self):
         ruta = urlparse(self.path).path
-        if ruta not in ('/api/cmd', '/api/zonas', '/api/escena', '/api/ritmo', '/api/mando'):
+        if ruta not in ('/api/cabina', '/api/cmd', '/api/zonas', '/api/escena', '/api/ritmo', '/api/mando'):
             return self._enviar(404, 'No encontrado'.encode('utf-8'), 'text/plain; charset=utf-8')
         datos = self._leer_json()
         if datos is None:
             return
         DIRECTO.automatico.tocar()                  # alguien usa la app: el automático vuelve a contar o se quita
+        if ruta == '/api/cabina':
+            accion = datos.get('accion')
+            if accion == 'blackout' and isinstance(datos.get('valor'), bool):
+                DIRECTO.estrobo.poner_blackout(datos['valor'])
+            elif accion == 'reset':
+                if (ARD.estado or {}).get('v', 0) < 5:
+                    return self._json({'ok': False, 'error': 'RESET LED necesita firmware v5 conectado'}, 409)
+                try:
+                    ARD.orden('H')
+                except ErrorArduino as exc:
+                    return self._json({'ok': False, 'error': str(exc)}, 503)
+            else:
+                return self._json({'ok': False, 'error': 'Acción de cabina no válida'}, 400)
+            return self._json(dict(resumen(), ok=True))
         if ruta in ('/api/escena', '/api/ritmo', '/api/mando'):
             try:
                 extra = en_directo(ruta, datos)
@@ -670,10 +738,11 @@ def vigilar_direcciones(puerto, cada=30):
 
 
 def main():
-    global ARD, DIRECTO, URLS
+    global ARD, DIRECTO, URLS, ARCHIVO_ZONAS
     ap = argparse.ArgumentParser(description='Control de tiras LED')
+    ap.add_argument('--simular', action='store_true', help='ensayo local con el firmware simulado')
     ap.add_argument('--puerto', help='puerto del Arduino (si no se pone, se busca solo)')
-    ap.add_argument('--web', type=int, default=8080, help='puerto de la web (por defecto 8080)')
+    ap.add_argument('--web', type=int, help='puerto de la web (por defecto 8080)')
     ap.add_argument('--sin-navegador', action='store_true', help='no abrir el navegador')
     ap.add_argument('--buscar', action='store_true', help='solo dice en qué puerto está el Arduino')
     a = ap.parse_args()
@@ -685,10 +754,27 @@ def main():
             return
         sys.exit(1)
 
+    fabrica = None
+    temporal = None
+    if a.simular:
+        import simulador_led
+        temporal = tempfile.TemporaryDirectory(prefix='prison-led-')
+        for nombre in ('directo.json', 'zonas.json'):
+            origen = os.path.join(AQUI, nombre)
+            if os.path.isfile(origen):
+                shutil.copyfile(origen, os.path.join(temporal.name, nombre))
+        directo.ARCHIVO = os.path.join(temporal.name, 'directo.json')
+        ARCHIVO_ZONAS = os.path.join(temporal.name, 'zonas.json')
+        try:
+            fabrica = simulador_led.preparar(temporal.name)
+        except RuntimeError as exc:
+            ap.exit(1, str(exc) + '\n')
+    if a.web is None:
+        a.web = 8081 if a.simular else 8080
     srv = None
     for puerto in range(a.web, a.web + 10):
         try:
-            srv = ThreadingHTTPServer(('0.0.0.0', puerto), Web)
+            srv = ThreadingHTTPServer(('127.0.0.1' if a.simular else '0.0.0.0', puerto), Web)
             break
         except OSError:
             continue
@@ -697,10 +783,10 @@ def main():
         sys.exit(1)
     srv.daemon_threads = True
     puerto = srv.server_address[1]
-    URLS = [f'http://{h}:{puerto}' for h in direcciones()]
+    URLS = [] if a.simular else [f'http://{h}:{puerto}' for h in direcciones()]
 
     print('=' * 60)
-    print('  CONTROL DE TIRAS LED')
+    print('  PRISON LED CONTROL 2.0' + (' · SIMULADOR' if a.simular else ''))
     print('=' * 60)
     print(f'  En este ordenador:  http://localhost:{puerto}')
     if URLS:
@@ -710,18 +796,25 @@ def main():
     print('  Deja esta ventana abierta mientras uses el control.')
     print('  Para cerrarlo: Ctrl+C o cierra la ventana.')
     print('=' * 60, flush=True)
-    threading.Thread(target=vigilar_direcciones, args=(puerto,), daemon=True, name='direcciones').start()
+    if not a.simular:
+        threading.Thread(target=vigilar_direcciones, args=(puerto,), daemon=True, name='direcciones').start()
 
     if not NOMBRES:
         print(f'Aviso: no encuentro la lista de efectos en {ARCHIVO_EFECTOS}', flush=True)
-    ARD = Arduino(a.puerto)
-    DIRECTO = directo.Directo(ARD, ErrorArduino, NOMBRES)
+    ARD = Arduino(a.puerto, fabrica)
+    DIRECTO = directo.Directo(ARD, ErrorArduino, NOMBRES, simulador=a.simular)
     if not a.sin_navegador:
         threading.Timer(1.0, lambda: webbrowser.open(f'http://localhost:{puerto}')).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         print('\nControl cerrado. ¡Hasta luego!')
+
+    finally:
+        ARD.cerrar()
+        srv.server_close()
+        if temporal:
+            temporal.cleanup()
 
 
 if __name__ == '__main__':

@@ -26,6 +26,7 @@ import json
 import math
 import os
 import re
+import statistics
 import threading
 import time
 
@@ -188,6 +189,10 @@ class Ritmo:
         self.t0 = self.n0 = self.T = None
         self.taps = []                              # (número de golpe, hora)
         self.tap_off = None                         # desfase entre el móvil y este ordenador
+        # Rejilla del bombo, independiente de TAP. Se descarta tras tres golpes ausentes.
+        self.audio = None
+        self.audio_anterior = None
+        self.audio_intervalos = collections.deque(maxlen=7)
         # reloj MIDI
         self.m_origen = None
         self.m_ult = -1e9                           # hora del último pulso
@@ -298,6 +303,53 @@ class Ritmo:
             self.l_sesion, self.l_uno = self.link.actual, 0
         return ahora, r[0] + self.l_uno, r[1]
 
+    def perder_audio(self):
+        with self.lock:
+            self.audio = self.audio_anterior = None
+            self.audio_intervalos.clear()
+            self._avisar()
+
+    def pegada_audio(self, t):
+        """Acepta un tempo tras tres intervalos coherentes. Tolera un bombo perdido."""
+        with self.lock:
+            ant = self.audio_anterior
+            if ant is not None and t <= ant:
+                return
+            self.audio_anterior = t
+            previa = self._rejilla_audio(t)
+            if ant is None or t - ant > 1.5:
+                self.audio_intervalos.clear()
+                return
+            dt = t - ant
+            if previa and abs(dt - 2 * previa[2]) < previa[2] * 0.18:
+                dt *= 0.5
+            if not 0.25 <= dt <= 1.5:
+                return
+            self.audio_intervalos.append(dt)
+            ultimos = list(self.audio_intervalos)[-3:]
+            if len(ultimos) < 3:
+                return
+            centro = statistics.median(ultimos)
+            estables = [x for x in self.audio_intervalos if abs(x - centro) <= centro * 0.12]
+            if any(abs(x - centro) > centro * 0.12 for x in ultimos):
+                return
+            periodo = statistics.median(estables)
+            numero = 0
+            fase = t
+            if previa:
+                numero = previa[1] + max(1, round((t - previa[0]) / previa[2]))
+                esperado = previa[0] + (numero - previa[1]) * previa[2]
+                if abs(t - esperado) < 0.09 * periodo:
+                    fase = esperado + (t - esperado) * 0.35
+            self.audio = (fase, numero, periodo)
+            if not previa and not self.manual and not self._midi_vivo(t) and not self._rejilla_link(t):
+                self._avisar()
+
+    def _rejilla_audio(self, ahora):
+        if self.audio and ahora - self.audio[0] <= self.audio[2] * 3:
+            return self.audio
+        return None
+
     # ---------------- rejilla ----------------
     def _rejilla(self, ahora):
         """(t0, n0, T) de los golpes de la música, o None si no hay ritmo."""
@@ -314,7 +366,7 @@ class Ritmo:
             return r
         if self.manual and self.T:
             return self.t0, self.n0, self.T
-        return None
+        return self._rejilla_audio(ahora)
 
     def _cual(self, ahora):
         """Qué manda ahora: 'midi', 'link', 'tap', 'manual' o None."""
@@ -322,7 +374,7 @@ class Ritmo:
             return 'midi'
         if self._rejilla_link(ahora):
             return 'link'
-        return self.manual if self.manual and self.T else None
+        return self.manual or ('audio' if self._rejilla_audio(ahora) else None)
 
     def _virtual(self, ahora):
         """La rejilla que se manda al Arduino (con medio tiempo o doble): (t0, ref, Tv);
@@ -451,6 +503,8 @@ class Ritmo:
             if self._rejilla_link(ahora):
                 return 'Ya manda el ritmo de Link (para usar TAP, apaga «Seguir a Link»)'
             t = ahora if t_movil is None else float(t_movil)
+            if not math.isfinite(t):
+                raise ValueError("Hora de TAP no válida")
             if self.taps and (abs(t - self.taps[-1][1]) > 2.0 or (t_movil is None) != (self.tap_off is None)):
                 self.taps = []
             if not self.taps:
@@ -481,6 +535,9 @@ class Ritmo:
         return None
 
     def poner_bpm(self, bpm):
+        bpm = float(bpm)
+        if not math.isfinite(bpm):
+            raise ValueError("BPM no válido")
         with self.lock:
             t = self.reloj()
             if self._midi_vivo(t):
@@ -533,6 +590,8 @@ class Ritmo:
                 self.l_uno -= round(self._rejilla_link(t)[1])
             elif self.manual and self.T:
                 self.t0, self.n0 = t, 0.0
+            elif self._rejilla_audio(t):
+                self.audio = (t, 0, self.audio[2])
             else:
                 return 'Aún no hay ritmo: pon el reloj de Traktor o toca TAP a cada golpe'
             self._avisar()
@@ -615,6 +674,8 @@ class Estrobo:
     def __init__(self, ard, error_cls, ritmo):
         self.ard, self.Error, self.ritmo = ard, error_cls, ritmo
         self.patron = 0                             # ESTROBOS[patron]: el de la escena puesta
+        self.blackout = False
+        self._sesion_f = None
         self.mano = {}                              # 'app' / 'mando' -> 1 o 2, mientras se mantiene
         self.enviado = 0                            # lo que tiene puesto el Arduino
         self.error = None
@@ -629,6 +690,10 @@ class Estrobo:
         self.patron = entero(patron, 0, len(ESTROBOS) - 1, 0)
         self._evento.set()
 
+    def poner_blackout(self, valor):
+        self.blackout = bool(valor)
+        self._evento.set()
+
     def a_mano(self, quien, f):
         if f in (1, 2):
             self.mano[quien] = f
@@ -637,7 +702,7 @@ class Estrobo:
         self._evento.set()
 
     def resumen(self):
-        return {'patron': self.patron, 'f': self.enviado, 'error': self.error}
+        return {'patron': self.patron, 'f': self.enviado, 'error': self.error, 'blackout': self.blackout}
 
     def rejilla(self, t):
         """(golpe con decimales, s por golpe) a la hora t. Sin música: golpes de 120 desde la primera vez."""
@@ -665,6 +730,8 @@ class Estrobo:
     def _deseado(self, t):
         """(F a la hora t, hora del siguiente cambio). Manda lo que se mantiene pulsado (apagón,
         estrobo); luego los efectos especiales; luego las ráfagas de la escena."""
+        if self.blackout:
+            return 1, t + 0.25
         mano = set(self.mano.values())
         if mano:
             return (1 if 1 in mano else 2), t + 0.5
@@ -701,15 +768,15 @@ class Estrobo:
                     esperar_hasta(self.ritmo.reloj, cambio - LATENCIA)
                     ahora = self.ritmo.reloj()
             f = self._deseado(ahora + LATENCIA + 0.002)[0]
-            hecho.append(f)
+            hecho.append((f, self.ard.ser))
             return f'F {f}'
         try:
             self.ard.orden(orden, espera=1.5)
             if hecho:
-                self.enviado = hecho[0]
+                self.enviado, self._sesion_f = hecho[0]
                 e = self.ard.estado
                 if e is not None:                   # F solo contesta "OK": el estado se pone al día aquí
-                    e['f'] = hecho[0]
+                    e['f'] = self.enviado
             self.error = None
         except self.Error as e:
             self.error = str(e)
@@ -728,7 +795,7 @@ class Estrobo:
                     continue
                 ahora = self.ritmo.reloj()
                 esc = self.escenas.cambio_en if self.escenas else None
-                if esc is not None and not self.mano and esc - 0.1 < ahora < esc + 0.04:
+                if esc is not None and not self.blackout and not self.mano and esc - 0.1 < ahora < esc + 0.04:
                     # justo en el uno cambia la escena sola: primero ella. Cada corte del estrobo
                     # empieza encendido, así que unos milisegundos más tarde no se nota
                     self.proximo = None
@@ -736,7 +803,7 @@ class Estrobo:
                     self._evento.clear()
                     continue
                 f, cambio = self._deseado(ahora + LATENCIA)
-                if f != self.enviado:
+                if f != self.enviado or self._sesion_f is not self.ard.ser or e.get('f', f) != f:
                     self.proximo = ahora
                     self._mandar()
                     continue
@@ -1571,6 +1638,8 @@ class Automatico:
 ACCIONES = [
     ('brillo', 'Brillo general', 'valor', 'Luz'),
     ('velocidad', 'Velocidad', 'valor', 'Luz'),
+    ('blackout', 'BLACKOUT (queda activo hasta volver a pulsar)', 'boton', 'Luz'),
+    ('resetled', 'RESET LED (refrescar toda la instalación)', 'boton', 'Luz'),
     ('encender', 'Encender / apagar', 'boton', 'Luz'),
     ('apagon', 'Apagón (mientras lo pulsas)', 'mantener', 'Luz'),
     ('estrobo', 'Estrobo (mientras lo pulsas)', 'mantener', 'Luz'),
@@ -1633,10 +1702,10 @@ def mapa_k1():
     m = []
 
     def nota(num, acc, **k):
-        m.append({'c': 'n', 'num': num, 'acc': acc, **k})
+        m.append({'c': 'n', 'num': num, 'acc': acc, 'xone': True, **k})
 
     def cc(num, acc, **k):
-        m.append({'c': 'c', 'num': num, 'acc': acc, **k})
+        m.append({'c': 'c', 'num': num, 'acc': acc, 'xone': True, **k})
 
     for f, base in enumerate((36, 32, 28, 24)):          # matriz 4x4: escenas 1-16 (fila de arriba = 36-39)
         for c in range(4):
@@ -1721,7 +1790,9 @@ class Mando:
         self._abs = {}                             # último valor de los potenciómetros usados como giro
         self._destello = {}                        # nota -> (hasta, color)
         self._luz = {}
-        self._dest_ant = None
+        self._canales = {}
+        self.feedback = 'Sin Xone'
+        self._pulsados = {}
         self.canal = 14                            # canal de la K1 (15 en el mando)
         self.estrobo = None                        # Estrobo (lo pone Directo)
         self.piloto = None                         # Piloto (lo pone Directo)
@@ -1741,7 +1812,9 @@ class Mando:
             x = {'c': e['c'], 'num': entero(e.get('num'), 0, 127, 0), 'acc': e['acc']}
             if isinstance(e.get('can'), int) and 0 <= e['can'] <= 15:
                 x['can'] = e['can']
-            for k in ('rel', 'capas'):
+            if isinstance(e.get('origen'), str) and e['origen']:
+                x['origen'] = e['origen']
+            for k in ('rel', 'capas', 'xone'):
                 if e.get(k):
                     x[k] = True
             limpio.append(x)
@@ -1756,11 +1829,16 @@ class Mando:
             return False
         return e['num'] == num or bool(e.get('capas') and num in (e['num'] + 36, e['num'] + 72))
 
-    def _buscar(self, c, can, num):
+    def _buscar(self, c, can, num, origen):
+        # Un Learn específico prima sobre una asignación antigua para todos los aparatos.
+        comun = None
         for e in self.mapa:
-            if self._coincide(e, c, can, num):
-                return e
-        return None
+            if (not e.get('xone') or XONE.search(origen)) and self._coincide(e, c, can, num):
+                if e.get('origen') == origen:
+                    return e
+                if not e.get('origen') and comun is None:
+                    comun = e
+        return comun
 
     # ---------------- mensajes del mando (hilo del MIDI) ----------------
     def recibir_midi(self, origen, t, msg):
@@ -1776,18 +1854,25 @@ class Mando:
         else:
             return
         if XONE.search(origen):
-            self.canal = can
+            self._canales[origen] = self.canal = can
         self.toque = {'clave': f'{ev[0]}{ev[1]}', 'origen': origen, 'can': can, 't': time.time()}
         tocado = bool(XONE.search(origen))            # la K1, o un control de otro mando con algo asignado
         try:
             with self.lock:
+                tecla = (origen, can, ev[0], ev[1])
+                # Un Note Off debe liberar el pad aunque se haya entrado en Learn,
+                # cambiado la página FX o reasignado ese control mientras se mantenía.
+                if tecla in self._pulsados:
+                    if ev[2] is False or (ev[0] == 'c' and ev[3] < 64):
+                        self._soltar(tecla)
+                    return
                 if self.aprende and self._aprender(origen, can, ev):
                     tocado = True
                     return
-                e = self._buscar(ev[0], can, ev[1])
-            if e:
-                tocado = True
-                self._hacer(e, ev)
+                e = self._buscar(ev[0], can, ev[1], origen)
+                if e:
+                    tocado = True
+                    self._hacer(e, ev, origen, can)
         except Exception as ex:                       # un fallo no puede llegar a CoreMIDI
             print(f'[{hora()}] Mando: {ex.__class__.__name__}: {ex}', flush=True)
         finally:
@@ -1801,18 +1886,28 @@ class Mando:
     def _delta(v):
         return v if v < 64 else v - 128               # encoders: 1 = derecha, 127 = izquierda
 
-    def _hacer(self, e, ev):
-        acc = e['acc']
+    def _accion_pad(self, acc):
         if self.pagina_fx and acc.startswith('escena') and acc[6:].isdigit():
-            acc = 'fx' + acc[6:]                      # matriz en la página de efectos especiales
+            pad = int(acc[6:])
+            if self.shift and self.especiales and 16 + pad <= len(self.especiales.lista):
+                pad += 16
+            return f'fx{pad}'
+        return acc
+
+    def _hacer(self, e, ev, origen, can):
+        acc = self._accion_pad(e['acc'])
         tipo = TIPO[acc]
         c, num, pulsado, v = ev
-        if c == 'c' and tipo in ('boton', 'mantener'):     # botones que mandan CC (127 / 0)
-            pulsado = v >= 64
-            clave = ('cc', num)
-            if self._abs.get(clave) == pulsado:
+        if tipo in ('boton', 'mantener'):
+            pulsado = v >= 64 if c == 'c' else pulsado
+            clave = (origen, can, c, num)
+            if pulsado:
+                if self.shift and acc in ('apagon', 'estrobo'):
+                    acc = 'blackout' if acc == 'apagon' else 'resetled'
+                self._pulsados[clave] = acc
+            else:
                 return
-            self._abs[clave] = pulsado
+            tipo = TIPO[acc]
         if tipo == 'boton':
             if pulsado:
                 if c == 'n':
@@ -1835,7 +1930,7 @@ class Mando:
                 if d:
                     self._giro(acc, d)
             else:                                         # potenciómetro usado como encoder
-                clave = ('giro', num)
+                clave = ('giro', origen, can, num)
                 ant = self._abs.get(clave)
                 if ant is None or abs(v - ant[0]) > 40:
                     self._abs[clave] = (v, 0)
@@ -1861,7 +1956,15 @@ class Mando:
         self.cola.pedir('Y', lambda: f"Y {self._val('py')} {self._val('fr')} {self._val('vr')}")
 
     def _boton(self, acc, num=None):
-        if acc == 'paginafx':
+        if acc == 'blackout' and self.estrobo:
+            self.estrobo.poner_blackout(not self.estrobo.blackout)
+        elif acc == 'resetled':
+            if self.ard.ser is None or self._val('v') < 5:
+                self.aviso = ('RESET LED requiere Arduino conectado con firmware v5', time.time())
+            else:
+                sesion = self.ard.ser
+                self.cola.pedir('resetled', lambda: 'H' if self.ard.ser is sesion and self._val('v') >= 5 else None)
+        elif acc == 'paginafx':
             self.pagina_fx = not self.pagina_fx
             if not self.pagina_fx and self.especiales:
                 self.especiales.soltar_todo('mando')
@@ -1942,6 +2045,11 @@ class Mando:
             self._pedir_y()
         elif acc in MULT:
             self.ritmo.poner_mult(MULT[acc])
+
+    def _soltar(self, clave):
+        acc = self._pulsados.pop(clave)
+        if TIPO[acc] == 'mantener' and acc not in self._pulsados.values():
+            self._mantener(acc, False)
 
     def _mantener(self, acc, pulsado):
         if acc.startswith('fx') and acc[2:].isdigit() and self.especiales:
@@ -2184,12 +2292,12 @@ class Mando:
                 if tipo == 'valor':
                     self.aviso = ('Para esto mueve un fader o un potenciómetro', time.time())
                 else:
-                    self._asignar({'c': 'n', 'num': num, 'can': can}, a['acc'])
+                    self._asignar({'c': 'n', 'num': num, 'can': can, 'origen': origen}, a['acc'])
             return True
         if a['cc'] is None:                          # primer movimiento: se mira medio segundo cómo manda
             a['cc'], a['vals'], a['origen'] = (can, num), [v], origen
             threading.Timer(0.5, self._acabar_cc, args=(a,)).start()
-        elif a['cc'] == (can, num):
+        elif a['cc'] == (can, num) and a['origen'] == origen:
             a['vals'].append(v)
         return True
 
@@ -2204,16 +2312,15 @@ class Mando:
             else:                                    # encoders: siempre 1-7 o 121-127, y se repiten
                 cerca = all(x <= 7 or x >= 121 for x in vals) and 0 not in vals and 127 not in vals[:1]
                 rel = cerca and (len(vals) > len(set(vals)) or TIPO[a['acc']] == 'giro')
-            e = {'c': 'c', 'num': num, 'can': can}
+            e = {'c': 'c', 'num': num, 'can': can, 'origen': a['origen']}
             if rel:
                 e['rel'] = True
             self._asignar(e, a['acc'])
 
     def _asignar(self, e, acc):
         e['acc'] = acc
-        self.mapa = [x for x in self.mapa if x['acc'] != acc
-                     and not self._coincide(x, e['c'], e.get('can'), e['num'])
-                     and not self._coincide(e, x['c'], x.get('can'), x['num'])]
+        self.mapa = [x for x in self.mapa if x['acc'] != acc and not (
+            x.get('origen') == e['origen'] and self._coincide(x, e['c'], e['can'], e['num']))]
         self.mapa.append(e)
         self.aprende = None
         self.aviso = (f'«{NOMBRE[acc]}» → {nombre_control(e["c"], e["num"])}', time.time())
@@ -2251,7 +2358,7 @@ class Mando:
             self._guardar()
 
     # ---------------- luces de los botones de la K1 ----------------
-    def _luces_deseadas(self):
+    def _luces_deseadas(self, destino, canal):
         q, fxr = {}, None
         pos = self.ritmo.posicion()
         golpe = pos is not None and pos[1] < 0.18
@@ -2260,11 +2367,11 @@ class Mando:
         ahora = time.time()
         for e in self.mapa:
             nota = e['num']
-            if e['c'] != 'n' or not (nota == 12 or 24 <= nota <= 55):
+            if e['c'] != 'n' or not (nota in (12, 15) or 24 <= nota <= 55):
                 continue
-            acc, col = e['acc'], None
-            if self.pagina_fx and acc.startswith('escena') and acc[6:].isdigit():
-                acc = 'fx' + acc[6:]
+            if self._buscar('n', canal, nota, destino) is not e:
+                continue
+            acc, col = self._accion_pad(e['acc']), None
             if acc.startswith('fx') and acc[2:].isdigit():
                 k = int(acc[2:]) - 1
                 if fxr is None and self.especiales:
@@ -2291,6 +2398,10 @@ class Mando:
                     col = 'g' if golpe else 'a'     # la que viene parpadea en el último compás
                 elif hay:
                     col = 'a'
+            elif acc == 'blackout' or (acc == 'apagon' and self.estrobo and self.estrobo.blackout):
+                col = 'r' if self.estrobo and self.estrobo.blackout else None
+            elif acc == 'paginafx':
+                col = 'a' if self.pagina_fx else None
             elif acc in ('apagon', 'estrobo'):
                 col = 'r' if acc in self.sostenidos else None
             elif acc.startswith('banco') and acc[5:].isdigit():
@@ -2323,45 +2434,58 @@ class Mando:
             q[nota] = col
         return q
 
-    def _mensajes_luz(self, nota, col):
-        msgs = []
-        for c, desp in (('r', 0), ('a', 36), ('g', 72)):
-            if c != col:
-                msgs.append((0x80 | self.canal, nota + desp, 0))
+    @staticmethod
+    def _mensajes_luz(nota, col, canal):
+        # SHIFT/EXIT tienen retornos C0/E0/G#0 y D#0/G0/B0 (manual K1, pág. 14).
+        paso = 4 if nota in (12, 15) else 36
+        notas = {'r': nota, 'a': nota + paso, 'g': nota + 2 * paso}
+        msgs = [(0x80 | canal, n, 0) for c, n in notas.items() if c != col]
         if col:
-            msgs.append((0x90 | self.canal, nota + {'r': 0, 'a': 36, 'g': 72}[col], 127))
+            msgs.append((0x90 | canal, notas[col], 127))
         return msgs
 
+    def _actualizar_luces(self):
+        aparatos = self.salida.resumen()
+        destinos = {n for n in aparatos if XONE.search(n)}
+        with self.lock:
+            for clave in list(self._pulsados):
+                if clave[0] not in aparatos:
+                    self._soltar(clave)
+        for destino in self._luz.keys() - destinos:
+            del self._luz[destino]
+        ok = True
+        for destino in destinos:
+            canal = self._canales.get(destino, 14)
+            antes_canal, antes = self._luz.get(destino, (canal, {}))
+            with self.lock:
+                quiero = self._luces_deseadas(destino, canal)
+            msgs = []
+            if antes_canal != canal:
+                for nota in antes:
+                    msgs.extend(self._mensajes_luz(nota, None, antes_canal))
+                antes = {}
+            for nota in antes.keys() - quiero.keys():
+                msgs.extend(self._mensajes_luz(nota, None, canal))
+            for nota, col in quiero.items():
+                if nota not in antes or col != antes[nota]:
+                    msgs.extend(self._mensajes_luz(nota, col, canal))
+            if msgs:
+                if self.salida.enviar(destino, msgs):
+                    self._luz[destino] = (canal, quiero)
+                else:
+                    ok = False
+        self.feedback = ('Enviado' if ok else 'Reintentando') if destinos else 'Sin Xone'
+
     def _bucle_luces(self):
-        fallos = 0
         while True:
-            time.sleep(0.03)
+            time.sleep(0.25 if self.feedback == 'Reintentando' else 0.03)
             try:
-                if self.salida is None:
-                    continue
-                destinos = [n for n in self.salida.resumen() if XONE.search(n)]
-                if destinos != self._dest_ant:
-                    self._dest_ant, self._luz = destinos, {}
-                if not destinos:
-                    continue
-                quiero = self._luces_deseadas()
-                msgs = []
-                for nota, col in quiero.items():
-                    if nota not in self._luz or self._luz[nota] != col:
-                        msgs += self._mensajes_luz(nota, col)
-                        self._luz[nota] = col
-                for nota in [n for n in self._luz if n not in quiero]:
-                    msgs += self._mensajes_luz(nota, None)
-                    del self._luz[nota]
-                if msgs:
-                    for d in destinos:
-                        self.salida.enviar(d, msgs)
-                fallos = 0
+                if self.salida is not None:
+                    self._actualizar_luces()
             except Exception as e:
-                fallos += 1
-                if fallos == 1:
-                    print(f'[{hora()}] Luces del mando: {e.__class__.__name__}: {e}', flush=True)
-                time.sleep(1)
+                if self.feedback != 'Reintentando':
+                    print(f'[{hora()}] Luces del mando: {e}', flush=True)
+                self.feedback = 'Reintentando'
 
     # ---------------- para la app ----------------
     def resumen(self):
@@ -2371,7 +2495,9 @@ class Mando:
         toque = self.toque if self.toque and time.time() - self.toque['t'] < 1.5 else None
         aviso = self.aviso[0] if self.aviso and time.time() - self.aviso[1] < 4 else None
         return {'aprende': a['acc'] if a else None, 'toque': toque and toque['clave'], 'aviso': aviso,
-                'shift': self.shift, 'paginaFx': self.pagina_fx}
+                'shift': self.shift, 'paginaFx': self.pagina_fx, 'estela': getattr(self, '_estela', 0),
+                'vucambio': self.vucambio, 'feedback': self.feedback, 'canal': self.canal + 1,
+                'origen': toque and toque['origen'], 'canalToque': toque and toque['can'] + 1}
 
     def detalle(self):
         with self.lock:
@@ -2387,21 +2513,19 @@ class Mando:
 #   Todo junto
 # =====================================================================
 class Directo:
-    def __init__(self, ard, error_cls, nombres):
+    def __init__(self, ard, error_cls, nombres, simulador=False):
         self.g = Guardado()
         self.cola = Cola(ard, error_cls)
         self.ritmo = Ritmo(ard, error_cls, self.g)
         self.escenas = Escenas(ard, self.cola, self.g, nombres)
         self.mando = Mando(ard, self.cola, self.ritmo, self.escenas, self.g)
-        self.midi = mandos_midi.abrir(self._recibir, 'Tiras LED')
+        self.midi = mandos_midi.SinMidi() if simulador else mandos_midi.abrir(self._recibir, 'Tiras LED')
         self.ritmo.reloj = self.midi.reloj
-        self.link = link_ableton.Link(self.midi.reloj, self.ritmo._avisar)   # con el mismo reloj
+        self.link = None if simulador else link_ableton.Link(self.midi.reloj, self.ritmo._avisar)   # con el mismo reloj
         self.ritmo.link = self.link
         self.mando.salida = self.midi
         self.estrobo = Estrobo(ard, error_cls, self.ritmo)     # con el reloj del MIDI ya puesto
         import oido                                 # el oído: la música por la tarjeta de sonido
-        self.oido = oido.Oido(self)
-        self.mando.oido = self.oido
         self.escenas.estrobo = self.mando.estrobo = self.estrobo
         self.estrobo.escenas = self.escenas
         self.cola.estrobo = self.ritmo.estrobo = self.estrobo
@@ -2418,6 +2542,11 @@ class Directo:
         self.automatico = Automatico(self.piloto, self.escenas, self.ritmo, ard, self.g)
         self.automatico.avisar = self._aviso_auto
         self.mando.al_tocar = self.automatico.tocar
+        self.oido = oido.Oido(self, simulador=simulador)
+        self.mando.oido = self.oido
+        if simulador:
+            self.midi.error = None
+            return
         if self.midi.error:
             print(f'[{hora()}] MIDI: {self.midi.error}', flush=True)
         else:

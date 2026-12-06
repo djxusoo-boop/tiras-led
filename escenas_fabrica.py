@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Escenas de fábrica: 9 bancos de 16 (el orden es el de la matriz 4x4 de la Xone:K1, por filas).
+"""Escenas de fábrica: 11 bancos de 16 (el orden es el de la matriz 4x4 de la Xone:K1, por filas).
 
 Banco A lo diseñó un agente de DeepSeek y los bancos B, C y D otros tres; todo repasado a mano.
 El banco E (pared y techo) es para tiras en L: un tramo en la pared, detrás de la cabina, y el
@@ -17,7 +17,7 @@ la pared, o salen del final). Opcional: tiras (grupo 0-2 de cada tira, en el ord
 cable; con zonas 1-4, cada grupo hace su juego). Si no llevan pared ni sentido, 0 y 0: como antes, la tira entera.
 """
 
-BANCOS = ['Esenciales', 'Estrobos', 'Ambientes', 'Estilos', 'Pared y techo', 'Tiras y tramos', 'Juegos de tiras', 'Sólidos', 'Cabina']
+BANCOS = ['Esenciales', 'Estrobos', 'Ambientes', 'Estilos', 'Pared y techo', 'Tiras y tramos', 'Juegos de tiras', 'Sólidos', 'Cabina', 'Hardcore', 'Hard techno']
 
 ESCENAS_FABRICA = [
     # ---------------- banco A · Esenciales: lo de siempre, ordenado por energía ----------------
@@ -507,3 +507,88 @@ ESCENAS_FABRICA = [
     {'nombre': 'Tormenta', 'desc': 'Lluvia azul, relámpagos y estrobo en los golpes 2 y 4.', 'color': '#2b4c8c', 'efectos': ['efTormenta', 'efRelampagos'], 'modo': 0, 'tema': 14, 'colores': ['0a0f2a', '2b4c8c', '7fb2ff', 'f0f8ff'], 'zonas': 1, 'tiras': [0, 1, 0, 1], 'vel': 110, 'pulso': 180, 'frase': 8, 'velRitmo': 1, 'estrobo': 5, 'pared': 5, 'sentido': 0, 'dur': 10},
     {'nombre': 'Caja sorpresa', 'desc': 'Plasma y estrellas al azar: cada pasada es distinta.', 'color': '#b06cff', 'efectos': ['efPlasma', 'efEstrellas'], 'modo': 0, 'tema': 0, 'zonas': 4, 'tiras': [0, 2, 1, 0], 'vel': 95, 'pulso': 120, 'frase': 8, 'velRitmo': 1, 'estrobo': 2, 'pared': 20, 'sentido': 1, 'dur': 10},
 ]
+
+
+def escena_directo(nombre, desc, efectos, tema, color, vel, pulso, *, frase=4, pared=0,
+                   zonas=0, tiras=None, sentido=0, estrobo=0):
+    """Una secuencia en orden musical o un dibujo fijo, según el número de efectos."""
+    escena = dict(nombre=nombre, desc=desc, efectos=efectos, tema=tema, color=color,
+                  modo=1 if len(efectos) > 1 else 2, vel=vel, pulso=pulso, frase=frase,
+                  dur=10, velRitmo=1, pared=pared, zonas=zonas, sentido=sentido, estrobo=estrobo)
+    if tiras is not None:
+        escena['tiras'] = tiras
+    return escena
+
+
+# J · Hardcore. Fila 1 para breaks, fila 2 para entrar, fila 3 para el pico,
+# fila 4 para entregas y cambios de bombo. Las listas de dos efectos alternan por frase.
+ESCENAS_FABRICA.extend([
+    escena_directo('Rescoldo', 'Brasas en el techo y un resplandor fijo detrás de la mesa.',
+                   ['efBrasas'], 4, '#e66925', 55, 10, pared=4),
+    escena_directo('Preludio azul', 'Una respiración azul desemboca en una ola larga hacia la cabina.',
+                   ['efRespiracion', 'efOlas'], 1, '#6491f0', 65, 20, frase=8, sentido=1),
+    escena_directo('Ceniza violeta', 'Estrellas en el techo con fondo violeta en las otras dos tiras.',
+                   ['efEstrellas'], 13, '#944fd9', 60, 15, zonas=4, tiras=[0, 1, 1, 0]),
+    escena_directo('Sombra de sub', 'Ondas de graves abajo y barras lentas que se cruzan en el techo.',
+                   ['efCruce'], 2, '#6963d4', 70, 32, pared=8),
+    escena_directo('Kick en espejo', 'El bombo abre dos cabezas desde el centro y vuelve como un eco corto.',
+                   ['efMartillo'], 4, '#ff762b', 100, 30, pared=3),
+    escena_directo('Talón y punta', 'Las calles impares contestan a las pares medio golpe más tarde.',
+                   ['efRiel'], 12, '#aaff3c', 105, 46, pared=2),
+    escena_directo('Pasillo rave', 'Barridos azules y persecución entre el grupo exterior y el interior.',
+                   ['efBarridoRitmo', 'efPersecucion'], 1, '#36c6ef', 115, 64, zonas=3, tiras=[0, 1, 1, 0]),
+    escena_directo('Relevo ámbar', 'Las parejas se pasan la persecución y el martillo cada cuatro compases.',
+                   ['efPersecucion', 'efMartillo'], 10, '#ffae32', 115, 74, zonas=1, tiras=[0, 0, 1, 1]),
+    escena_directo('Gabber rojo', 'Impacto rojo por el centro con la pared marcando el bombo.',
+                   ['efMartillo'], 4, '#ff492a', 150, 124, pared=2, estrobo=3),
+    escena_directo('Doble maza', 'Del martillo al choque de cometas en frases de dos compases.',
+                   ['efMartillo', 'efColision'], 5, '#fd3487', 145, 90, frase=2, pared=3),
+    escena_directo('Sierra ácida', 'Rieles a contratiempo y láser lima. La pared queda oscura.',
+                   ['efRiel', 'efLaser'], 12, '#bbec31', 155, 70, frase=2, pared=6, estrobo=2),
+    escena_directo('Caja de acero', 'Cuatro tiempos y estrobo de caja en los golpes dos y cuatro.',
+                   ['efCuatroTiempos'], 1, '#a4ddff', 140, 110, pared=3, estrobo=5),
+    escena_directo('Falsa llegada', 'El techo se llena para la entrada y responde con un martillo al cambiar.',
+                   ['efSubida', 'efMartillo'], 7, '#ec5539', 135, 80, frase=4, pared=4),
+    escena_directo('Cambio de pie', 'Una frase con rayos de frente, la siguiente con dos carriles opuestos.',
+                   ['efDisparos', 'efRiel'], 8, '#b767f2', 145, 52, frase=2, sentido=1),
+    escena_directo('Vacío azul', 'Cae la pared y queda una cortina azul que abre y cierra despacio.',
+                   ['efCortina'], 15, '#5375ff', 52, 0, pared=6),
+    escena_directo('Último kick', 'Golpes y martillos alternan cada compás con un remate antes del uno.',
+                   ['efGolpes', 'efMartillo'], 11, '#ff3b76', 148, 112, frase=1, estrobo=1),
+])
+
+# K · Hard techno. Las calles del techo y la pared llevan figuras distintas.
+ESCENAS_FABRICA.extend([
+    escena_directo('Hormigón', 'Ondas del techo se reflejan en la pared con una paleta fría.',
+                   ['efOlas'], 2, '#686cb7', 52, 12, pared=3),
+    escena_directo('Sótano', 'Brasas de cobre alternan con una respiración en el break.',
+                   ['efBrasas', 'efRespiracion'], 10, '#ce853e', 58, 18, frase=8, pared=4),
+    escena_directo('Tensión verde', 'Bandas de ácido se mueven en sentidos opuestos por las dos parejas.',
+                   ['efBandas'], 12, '#97bd38', 64, 12, zonas=3, tiras=[0, 0, 1, 1]),
+    escena_directo('Filtro abierto', 'Una aurora se abre en ondas mientras la pared sigue los graves.',
+                   ['efAurora', 'efOnda'], 3, '#4b98c7', 68, 0, frase=8, pared=14),
+    escena_directo('Raíl de bombo', 'Dos carriles a medio golpe de distancia cambian de sentido en el uno.',
+                   ['efRiel'], 10, '#f4ab3a', 100, 30),
+    escena_directo('Contrapeso', 'Las columnas de fuera reflejan a las de dentro con el dibujo invertido.',
+                   ['efContrarios', 'efBarridoRitmo'], 1, '#55b6da', 93, 46, zonas=3, tiras=[0, 1, 1, 0]),
+    escena_directo('Prensa', 'El martillo del techo cae sobre un vúmetro de cobre en la pared.',
+                   ['efMartillo'], 10, '#de843b', 106, 52, pared=11),
+    escena_directo('Cinta doble', 'La persecución pasa a rieles cada ocho compases. La pared late aparte.',
+                   ['efPersecucion', 'efRiel'], 6, '#18ca84', 108, 48, frase=8, pared=2),
+    escena_directo('Nave de acero', 'Carriles en espejo sobre parejas con un corte cada cuatro compases.',
+                   ['efRiel'], 8, '#e74b68', 132, 82, zonas=3, tiras=[0, 0, 1, 1], estrobo=3),
+    escena_directo('Punzonadora', 'Golpe central y rebote corto. El vúmetro rojo queda en la pared.',
+                   ['efMartillo'], 11, '#df3467', 135, 98, pared=10),
+    escena_directo('Cruce de vías', 'El tráfico en diagonal cambia a carriles en cada frase de dos compases.',
+                   ['efDiagonal', 'efRiel'], 5, '#a53cc8', 145, 60, frase=2, sentido=1),
+    escena_directo('Rotor', 'Láser y barrido se turnan entre las tiras pares e impares.',
+                   ['efLaser', 'efBarridoRitmo'], 12, '#9de533', 139, 90, zonas=1, tiras=[0, 1, 0, 1], estrobo=4),
+    escena_directo('Cerrar filtro', 'Los dos lados de la cortina se cierran y dan paso a un fondo de estrellas.',
+                   ['efCortina', 'efEstrellas'], 2, '#7753b2', 72, 10, frase=4, pared=6),
+    escena_directo('Contravía', 'El riel entra desde el fondo y entrega el compás a un barrido inverso.',
+                   ['efRiel', 'efBarridoRitmo'], 3, '#37baca', 118, 45, frase=1, sentido=1),
+    escena_directo('Rearme', 'Subida en el techo con graves abajo. El cambio de frase abre el martillo.',
+                   ['efSubida', 'efMartillo'], 4, '#ed742e', 122, 70, frase=2, pared=17),
+    escena_directo('Descarga final', 'Golpe en el centro y fuga por los carriles, con un corte al cerrar la frase.',
+                   ['efMartillo', 'efRiel'], 13, '#a448de', 138, 86, frase=4, pared=3, estrobo=3),
+])

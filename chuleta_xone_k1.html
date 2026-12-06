@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chuleta Xone:K1 · tiras LED</title>
+<title>Xone:K1 · PRISON LED CONTROL 2.0</title>
 <style>
 body{margin:0;background:#111318;color:#eef0f4;font:16px/1.5 -apple-system,system-ui,sans-serif}
 main{max-width:860px;margin:0 auto;padding:22px 14px 50px}
@@ -20,14 +20,14 @@ p{color:#c9ced8}
 @media print{body{background:#fff;color:#000}.c,.caja{background:#fff;border-color:#999}.c p,p,.donde{color:#222}h2{color:#000}.c .ej{color:#225c2e}}
 </style></head><body><main>
 
-<h1>Chuleta de la Xone:K1 para las tiras LED</h1>
+<h1>Xone:K1 · PRISON LED CONTROL 2.0</h1>
 <p>Está ordenada como la Xone, <b>de arriba a abajo</b>. Cada control dice qué hace y un ejemplo de cuándo usarlo.
-Funciona en cualquier canal MIDI. Si quieres cambiar algún control, se hace en la app: Directo, dibujo de la K1.</p>
+Funciona en cualquier canal MIDI. En Directo abre MIDI Learn, elige una acción y toca el control que quieres asignar. El dibujo de la K1 muestra el mapa actual.</p>
 
 <div class="caja"><b>Tres palabras que salen mucho</b>
 <ul>
-<li><b>Efecto:</b> un dibujo de luz que se mueve (barrido, láser, fuego…). Hay 54.</li>
-<li><b>Escena:</b> una «receta» guardada: qué efectos, qué colores, qué hace la pared, qué velocidad… Hay 7 bancos (de la A a la G) de 16 escenas, y cada banco ocupa los 16 botones de la matriz.</li>
+<li><b>Efecto:</b> un dibujo de luz que se mueve (barrido, láser, fuego…). Martillo y Riel se sincronizan con el bombo.</li>
+<li><b>Escena:</b> una «receta» guardada: qué efectos, qué colores, qué hace la pared, qué velocidad… Cada banco ocupa los 16 botones de la matriz.</li>
 <li><b>Pared y techo:</b> cada tira tiene un tramo en la pared (detrás de la cabina) y otro en el techo. La pared puede ir con el techo o hacer otra cosa (por ejemplo, un vúmetro).</li>
 </ul></div>
 
@@ -53,7 +53,7 @@ Funciona en cualquier canal MIDI. Si quieres cambiar algún control, se hace en 
 <div class="c"><b>Fila 2 · 3 · Forma</b><p>Cómo se reparte el efecto entre las tiras: todas juntas (un solo dibujo), por turnos, iguales (copiadas), al revés (en espejo) o ambiente (unas hacen el efecto y otras brillan suave).</p></div>
 <div class="c"><b>Fila 2 · 4 · Ritmo</b><p>Medio tiempo, normal o doble.</p><p class="ej">A 175 golpes por minuto, si algo marea: medio tiempo.</p></div>
 
-<div class="c"><b>Fila 3 · 1 · Banco de escenas</b><p>Elige el banco de la A a la G. La matriz pasa a tener esas 16 escenas.</p><p class="ej">A Esenciales · B Estrobos · C Ambientes · D Estilos · E Pared y techo · F Tiras y tramos · G Juegos de tiras.</p></div>
+<div class="c"><b>Fila 3 · 1 · Banco de escenas</b><p>Elige el banco de escenas. La matriz pasa a tener esas 16 escenas.</p><p class="ej">A Esenciales · B Estrobos · C Ambientes · D Estilos · E Pared y techo · F Tiras y tramos · G Juegos de tiras · H Sólidos · I Cabina · J Hardcore · K Hard techno.</p></div>
 <div class="c"><b>Fila 3 · 2 · Estela</b><p>Lo que se estiran los efectos al pasar. A la izquierda: lo normal. A la derecha: colas larguísimas, como cometas.</p></div>
 <div class="c"><b>Fila 3 · 3 · Oído</b><p>A la derecha: la música cambia las escenas sola (bajón, subidón, drop). A la izquierda: no.</p><p class="ej">Necesita la Traktor Audio 6 conectada a la Raspberry con la salida REC de la Pioneer.</p></div>
 <div class="c"><b>Fila 3 · 4 · Vúmetro de colores</b><p>A la izquierda: el vúmetro de la pared se queda de un color. Al girar: cambia de color cada 16, 8 o 4 compases.</p><p class="ej">Si la pared no tenía vúmetro, lo pone.</p></div>
@@ -70,8 +70,8 @@ Funciona en cualquier canal MIDI. Si quieres cambiar algún control, se hace en 
 <h2>4 · Los 12 botones de colores (3 filas de 4)</h2>
 <p class="donde">Cada botón está en la misma columna que su potenciómetro y su fader.</p>
 <div class="fila cuatro">
-<div class="c"><b>Apagón</b><p>Todo a oscuras <b>mientras lo mantienes</b>. Al soltar, vuelve.</p></div>
-<div class="c"><b>Estrobo</b><p>Estrobo <b>mientras lo mantienes</b>.</p></div>
+<div class="c"><b>Apagón</b><p>Todo a oscuras <b>mientras lo mantienes</b>. Al soltar, vuelve. Con LAYER alterna BLACKOUT. Queda activo hasta repetir el gesto.</p></div>
+<div class="c"><b>Estrobo</b><p>Estrobo <b>mientras lo mantienes</b>. Con LAYER ejecuta RESET LED (firmware v5).</p></div>
 <div class="c"><b>Efecto fijo</b><p>Se queda el efecto que suena y no cambia. Otra vez: vuelve a cambiar.</p></div>
 <div class="c"><b>Encender / apagar</b><p>Enciende o apaga las tiras.</p></div>
 <div class="c"><b>Juntas</b><p>Forma: todas las tiras un solo dibujo.</p></div>
@@ -89,12 +89,12 @@ Funciona en cualquier canal MIDI. Si quieres cambiar algún control, se hace en 
 <div class="c"><b>Pulsar un botón</b><p>Pone esa escena del banco elegido.</p></div>
 <div class="c"><b>Colores de los botones</b><p>Verde: la escena que suena. Parpadeando: esperando su golpe, o es la siguiente que entrará sola.</p></div>
 <div class="c"><b>Guardar una escena</b><p>Mantén <b>LAYER</b> y pulsa un botón: guarda ahí lo que se ve ahora.</p></div>
-<div class="c"><b>EXIT</b><p>La matriz pasa a los 16 efectos especiales (rojo: mientras lo mantienes; ámbar: con un toque). EXIT otra vez: vuelve a las escenas.</p></div>
+<div class="c"><b>EXIT</b><p>La matriz pasa a los 16 efectos especiales (rojo: mientras lo mantienes; ámbar: con un toque). En la página FX, LAYER + uno de los seis primeros pads dispara los FX 17–22. EXIT vuelve a las escenas.</p></div>
 </div>
 
 <h2>6 · Abajo del todo</h2>
 <div class="fila cuatro">
-<div class="c"><b>Encoder izquierdo</b><p>Girar: banco de escenas de la A a la G.</p><p>Pulsar: para el TAP.</p></div>
+<div class="c"><b>Encoder izquierdo</b><p>Girar: banco de escenas.</p><p>Pulsar: para el TAP.</p></div>
 <div class="c"><b>Encoder derecho</b><p>Girar: adelanta o retrasa las luces para que caigan justo con el bombo. Se guarda.</p><p><b>Pulsar: TODO AL AZAR</b> (sí o no).</p></div>
 <div class="c"><b>LAYER</b><p>Mantener + botón de la matriz: guardar escena.</p></div>
 <div class="c"><b>EXIT</b><p>Escenas o efectos especiales.</p></div>

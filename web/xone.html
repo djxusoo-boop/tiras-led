@@ -2,9 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="/icono.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Xone:K1 · Panel en vivo</title>
+<title>Xone:K1 · PRISON LED CONTROL 2.0</title>
 <style>
 :root{
   --bg:#000;
@@ -322,6 +323,8 @@ body{
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
+.status-foot a { color:var(--cyan); }
+.scene.pendiente { outline:2px dashed currentColor; }
 </style>
 </head>
 <body>
@@ -375,7 +378,7 @@ body{
       <div class="eyebrow">Ahora suena</div>
       <div class="now-scene" id="nowScene">Cargando escenas</div>
       <div class="now-effect" id="nowEffect">Leyendo estado</div>
-      <div class="now-meta" id="nowMeta">XONE:K1 · PANEL EN VIVO</div>
+      <div class="now-meta" id="nowMeta">XONE:K1 · MAPA DE FÁBRICA</div>
     </div>
     <div class="bpm-card" id="bpmCard">
       <div class="bpm-top"><span>Golpes por minuto</span><span class="bpm-source" id="bpmSource">SIN RITMO</span></div>
@@ -391,7 +394,7 @@ body{
     </div>
     <div class="listen"><span>OÍDO</span><div class="level"><span id="statusLevel"></span></div><b id="statusOido">—</b></div>
     <div class="alert" id="alert" role="alert">Sin conexión</div>
-    <div class="status-foot">XONE:K1 · CONTROL LED EN VIVO</div>
+    <div class="status-foot"><a href="/">PRISON LED CONTROL 2.0 · VOLVER A CABINA</a><p id="k1Feedback"></p></div>
   </aside>
 </div>
 <script>
@@ -417,7 +420,7 @@ const PARED=["Con el techo","Vúmetro","Pulso","Reflejo","Luz de fondo","Estrobo
 const BANCOS=["Esenciales","Estrobos","Ambientes","Estilos","Pared y techo","Tiras y tramos","Juegos de tiras"];
 const TEMAS=["Al azar","Tema 1","Tema 2","Tema 3","Tema 4","Tema 5","Tema 6","Tema 7","Tema 8","Tema 9","Tema 10","Tema 11","Tema 12","Tema 13","Propios","Solo azul"];
 const FORMAS=["Juntas","Turnos","Iguales","Al revés","Ambiente"];
-const ATIEMPO=["Al momento","En el golpe","En el uno"];
+const ATIEMPO={0:"Al momento",1:"En el golpe",4:"En el uno"};
 const RITMOS={"0.5":"Medio tiempo","1":"Normal","2":"Doble"};
 const ESTROBOS=["Sin estrobo","Cada compás","Cada 2 compases","Cada 4 compases","Cada 8 compases","Golpes 2 y 4","Siempre"];
 const VUS=["No","Cada 16 compases","Cada 8 compases","Cada 4 compases"];
@@ -426,7 +429,7 @@ const accent={cyan:"#00e5ff",magenta:"#ff00a0",lime:"#b6ff00",green:"#3dff88",am
 
 /* ===== Estado de la aplicación ===== */
 let estado={},directo={},data=null;
-let escenas=[],bancos=BANCOS.slice(),escenasCargadas=false,escenasOk=false,escenasCargando=false,ultimoIntentoEscenas=0,ultimoVerEscenas=null;
+let especiales=[],escenas=[],bancos=BANCOS.slice(),escenasCargadas=false,escenasOk=false,escenasCargando=false,ultimoIntentoEscenas=0,ultimoVerEscenas=null;
 let efectos=[],mapaEfectos=new Map(),efectosPedidos=false;
 let enLinea=null;
 let bpmActual=null,msGolpeActual=null,ultimoGolpeEn=null,ultimoGolpeVisto=null,ultimoRecibido=0;
@@ -592,12 +595,11 @@ function buildNav(){
 buildEncoders();buildPots();buildFaders();buildKeys();buildMatrix();buildNav();
 
 /* ===== Red y datos ===== */
-function setOnline(v){
-  if(enLinea===v)return;
+function setOnline(v,simulador=false){
   enLinea=v;
   $("#app").classList.toggle("offline",!v);
   $("#conn").classList.toggle("offline",!v);
-  $("#connText").textContent=v?"Conectado":"Sin conexión";
+  $("#connText").textContent=v?(simulador?"Simulador":"Conectado"):"Sin conexión";
   $("#liveText").textContent=v?"EN VIVO":"SIN SEÑAL";
 }
 async function getJSON(url,timeout=2800){
@@ -616,9 +618,11 @@ async function tick(){
   try{
     const d=await getJSON("api/estado");
     ingestar(d);
-    setOnline(true);
+    setOnline(!!d.conectado,!!d.simulador);
+    if(!d.conectado)$("#alert").textContent=d.error||"Esperando Arduino";
   }catch(e){
     setOnline(false);
+    $("#alert").textContent="Sin conexión con la cabina";
   }finally{pidiendo=false;}
 }
 function ingestar(d){
@@ -627,7 +631,7 @@ function ingestar(d){
   directo=(data.directo)||{};
   const ahora=performance.now();
   sincronizarPulso(directo,ahora);
-  if(!efectosPedidos)cargarEfectos();
+  if(data.conectado&&!efectosPedidos)cargarEfectos();
   const v=num(directo.verEscenas,1);
   if(ultimoVerEscenas===null){
     ultimoVerEscenas=v;
@@ -665,6 +669,7 @@ async function cargarEscenas(){
   try{
     const d=await getJSON("api/escenas",4000);
     const arr=Array.isArray(d)?d:(d&&Array.isArray(d.escenas)?d.escenas:[]);
+    especiales=d.especiales||[];
     escenas=arr.map((s,i)=>s?{nombre:txt(s.nombre??s.name,"Escena "+(i+1)),color:hex(s.color)}:null);
     if(d&&Array.isArray(d.bancos)&&d.bancos.length)bancos=d.bancos.map(String);
     escenasCargadas=true;
@@ -681,6 +686,7 @@ async function cargarEfectos(){
     const d=await getJSON("api/efectos",4000);
     const arr=Array.isArray(d)?d:(d&&Array.isArray(d.efectos)?d.efectos:(d&&Array.isArray(d.lista)?d.lista:[]));
     efectos=arr;
+    if(!arr.length)efectosPedidos=false;
     mapaEfectos=new Map();
     arr.forEach((e,i)=>{
       if(e===null||e===undefined)return;
@@ -693,7 +699,7 @@ async function cargarEfectos(){
       mapaEfectos.set(i,nombre);
     });
     render();
-  }catch(e){/* se conserva el nombre genérico */}
+  }catch(e){efectosPedidos=false;}
 }
 function nombreEfecto(n){
   return mapaEfectos.get(num(n,0))||"Efecto "+num(n,0);
@@ -739,24 +745,13 @@ function colorOido(dr){
   const e=sinTilde(txt(dr.oido&&dr.oido.estado,"sin tarjeta"));
   return OIDO_COLORES[e]||accent.green;
 }
-function especialActivo(nombre){
-  const arr=directo.especiales&&directo.especiales.activos;
-  if(!Array.isArray(arr))return false;
-  const n=sinTilde(nombre);
-  return arr.some(x=>{
-    if(x===null||x===undefined)return false;
-    const y=sinTilde(typeof x==="object"?(x.nombre??x.id??""):x);
-    return y===n||(y.length>3&&n.includes(y));
-  });
-}
-
 /* ===== Pintado de la interfaz ===== */
 function render(){
   if(!data)return;
   const s=estado||{},dr=directo||{},rt=dr.ritmo||{},oi=dr.oido||{};
   const on=bool(s.on)||num(s.on,0)===1;
   const m=num(s.m,0);
-  const fx=num(s.fx,0);
+  const fx=num(s.e,0);
   const b=clamp(num(s.b,0),0,255);
   const vel=clamp(num(s.s,100),20,250);
   const flash=clamp(num(s.py,0),0,255);
@@ -765,7 +760,7 @@ function render(){
   const mp=clamp(num(s.mp,0),0,PARED.length-1);
   const se=num(s.se,0)?1:0;
   const dur=Math.max(0,num(s.d,0));
-  const fr=Math.max(0,num(s.fr??s.f,0));
+  const fr=Math.max(0,num(s.fr,0));
   const vr=bool(s.vr)||num(s.vr,0)===1;
   const banco=clamp(Math.round(num(dr.banco,0)),0,Math.max(0,bancos.length-1));
   const letra=String.fromCharCode(65+banco);
@@ -780,8 +775,8 @@ function render(){
   const oiEstado=txt(oi.estado,"sin tarjeta");
   const oiNivel=nivelDe(dr);
   const oiColor=colorOido(dr);
-  const estela=Math.max(0,num(s.tr,0));
-  const vu=num(s.nt,0);
+  const estela=Math.max(0,num(dr.mando?.estela,0));
+  const vu=num(dr.mando?.vucambio,0);
   const escenaGlobal=(dr.escena===null||dr.escena===undefined)?null:num(dr.escena,-1);
   const activa=(escenaGlobal!==null&&escenaGlobal>=0)?escenaDe(escenaGlobal):null;
   const activeName=activa?activa.nombre:(escenaGlobal!==null&&escenaGlobal>=0?"Escena "+(escenaGlobal+1):(escenasCargadas?"Sin escena":"Cargando escenas"));
@@ -816,8 +811,9 @@ function render(){
   /* Potenciómetros */
   const p1=refs.pots.pared;
   p1.num.textContent=pad2(mp+1);p1.tiny.textContent="pared";
-  p1.value.textContent=PARED[mp]||"—";
-  p1.sub.textContent="posición "+(mp+1)+" / "+PARED.length;
+  const juegoPared=num(s.jp,0);
+  p1.value.textContent=juegoPared?["", "Martillo", "Riel", "Sólido", "Pulso", "Contratiempo", "Ola"][juegoPared]:PARED[mp]||"—";
+  p1.sub.textContent=juegoPared?"Escena independiente · cabina":"posición "+(mp+1)+" / "+PARED.length;
   setArc(p1,mp/(PARED.length-1),accent.cyan);
 
   const p2=refs.pots.duracion;
@@ -833,10 +829,10 @@ function render(){
   setArc(p3,clamp(comp/16,0,1),accent.cyan);
 
   const p4=refs.pots.atiempo;
-  p4.num.textContent=at>=0&&at<=2?String(at):"?";p4.tiny.textContent="modo";
+  p4.num.textContent=at in ATIEMPO?String(at):"?";p4.tiny.textContent="modo";
   p4.value.textContent=ATIEMPO[at]||"Automático";
-  p4.sub.textContent=at>=0&&at<=2?"entrada de escena":"valor "+at;
-  setArc(p4,at>=0&&at<=2?at/2:0,accent.cyan);
+  p4.sub.textContent=at in ATIEMPO?"entrada de escena":"valor "+at;
+  setArc(p4,at in ATIEMPO?(at===4?1:at*.5):0,accent.cyan);
 
   const p5=refs.pots.sentido;
   p5.num.textContent=se?"→":"←";p5.tiny.textContent="sentido";
@@ -873,7 +869,7 @@ function render(){
   p10.num.textContent=estela?String(estela):"0";p10.tiny.textContent="estela";
   p10.value.textContent=estela?String(estela):"Cada efecto";
   p10.sub.textContent=estela?"nivel de estela":"la de cada efecto";
-  setArc(p10,clamp(estela/255,0,1),accent.amber);
+  setArc(p10,clamp(estela/240,0,1),accent.amber);
 
   const p11=refs.pots.oido;
   p11.num.textContent=oiActivo?"SÍ":"NO";p11.tiny.textContent="oído";
@@ -909,8 +905,8 @@ function render(){
   fe.sub.textContent="patrón "+patron+" de 6";
 
   /* Botones */
-  setActive(refs.keys.apagon,especialActivo("apagón")||especialActivo("apagon"));
-  setActive(refs.keys.estrobo,especialActivo("estrobo"));
+  setActive(refs.keys.apagon,dr.estrobo?.blackout||dr.estrobo?.f===1);
+  setActive(refs.keys.estrobo,dr.estrobo?.f===2);
   setActive(refs.keys.fijo,m===2);
   setActive(refs.keys.encendido,on);
   setActive(refs.keys.juntas,zm===0);
@@ -925,15 +921,19 @@ function render(){
   /* Matriz */
   for(let i=0;i<16;i++){
     const gi=banco*16+i;
-    const sc=escenaDe(gi);
+    const paginaFx=!!dr.mando?.paginaFx;
+    const fxPad=dr.mando?.shift && especiales[i+16]?i+16:i;
+    const sc=paginaFx?especiales[fxPad]:escenaDe(gi);
     const col=(sc&&sc.color)||pal[i%4];
     const r=refs.scenes[i];
     r.name.textContent=sc?sc.nombre:(escenasCargadas?"Vacía":"Escena "+(i+1));
     r.el.style.background=rgba(col,.075);
     r.el.style.borderColor=rgba(col,.34);
     r.el.style.color=sc?legible(col):"#59616d";
-    r.el.classList.toggle("active",escenaGlobal===gi);
+    r.el.classList.toggle("active",paginaFx?dr.especiales?.activos?.includes(fxPad):escenaGlobal===gi);
+    r.el.classList.toggle("pendiente",paginaFx?dr.especiales?.armados?.includes(fxPad):dr.pendiente===gi);
   }
+  $("#matrixMode").textContent=dr.mando?.paginaFx?"FX":"ESCENAS";
   $("#matrixBank").textContent="BANCO "+letra;
   $("#matrixName").textContent=bankName;
   $("#matrixNow").textContent=activeName;
@@ -967,7 +967,8 @@ function render(){
   $("#tileScene").textContent=activeName;
   $("#tileEffect").textContent=eff;
   $("#tileOido").textContent=(oiActivo?"Sí":"No")+" · "+oiEstado;
-  $("#tileStrobe").textContent=ESTROBOS[patron];
+  $("#tileStrobe").textContent=dr.estrobo?.blackout?"BLACKOUT":ESTROBOS[patron];
+  $("#k1Feedback").textContent="Mapa de fábrica · "+(dr.mando?.feedback||"Sin Xone")+" · canal "+(dr.mando?.canal??"—");
   const sl=$("#statusLevel");
   sl.style.width=((oiActivo?oiNivel:0)*100).toFixed(0)+"%";
   sl.style.background=oiColor;
@@ -984,7 +985,8 @@ function pulso(t){
     env=Math.exp(-fase/(ms*.23));
     if(env<.002)env=0;
   }
-  bpmCardEl.style.setProperty("--pulse",env.toFixed(3));
+  const valor=env.toFixed(3);
+  if(bpmCardEl.style.getPropertyValue("--pulse")!==valor)bpmCardEl.style.setProperty("--pulse",valor);
   requestAnimationFrame(pulso);
 }
 function reloj(){
@@ -993,9 +995,8 @@ function reloj(){
 }
 function iniciar(){
   tick();
-  setInterval(tick,250);
+  setInterval(()=>{if(!document.hidden)tick();},400);
   cargarEscenas();
-  cargarEfectos();
   reloj();
   setInterval(reloj,1000);
   requestAnimationFrame(pulso);

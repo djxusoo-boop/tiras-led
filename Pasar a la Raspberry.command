@@ -63,7 +63,7 @@ FIN
 echo
 echo "-- Copiando el programa a la carpeta tiras_led de la Raspberry…"
 if ! COPYFILE_DISABLE=1 tar --no-xattrs -cf - --exclude='__pycache__' --exclude='*.pyc' \
-       --exclude='.DS_Store' --exclude='*.command' --exclude='*.tmp' . \
+       --exclude='.git' --exclude='output' --exclude='.playwright-cli' --exclude='build' --exclude='.DS_Store' --exclude='*.command' --exclude='*.tmp' . \
      | ssh "${OPC[@]}" "$DEST" "DATOS=$DATOS; $REMOTO"; then
   echo "No se ha podido copiar."
   cerrar

@@ -8,7 +8,7 @@ Montaje: salida REC de la mesa (Pioneer DJM-900 Nexus) -> entrada A de la Trakto
 
 Qué detecta (pensado para hardcore, ~175 golpes por minuto, pero vale para todo):
   · pegada  : cada bombo (subida brusca de los graves). Si no hay Traktor/Link/TAP mandando el
-              ritmo, las pegadas hacen de TAP y las luces se ponen al tempo de la música.
+              ritmo, una serie de pegadas regulares sincroniza los efectos con el bombo.
   · bajón   : el bombo y los graves desaparecen un rato (break)        -> escena BAJON
   · subidón : durante el bajón la energía va subiendo (redobles, risers) -> escena SUBIDA
   · drop    : vuelve el bombo fuerte después del bajón o del subidón    -> escena DROP
@@ -42,7 +42,8 @@ def buscar_dispositivo():
     if os.environ.get('OIDO_DISPOSITIVO'):
         return os.environ['OIDO_DISPOSITIVO']
     try:
-        txt = subprocess.run(['arecord', '-l'], capture_output=True, text=True, timeout=5).stdout
+        txt = subprocess.run(['arecord', '-l'], capture_output=True, text=True, timeout=5,
+                             env=dict(os.environ, LC_ALL='C')).stdout
     except (OSError, subprocess.SubprocessError):
         return None
     tarjetas = re.findall(r'card (\d+): (\S+) \[([^\]]*)\], device (\d+)', txt)
@@ -56,7 +57,7 @@ def buscar_dispositivo():
 
 
 class Oido:
-    def __init__(self, directo):
+    def __init__(self, directo, simulador=False):
         self.d = directo
         self.activo = os.environ.get('OIDO', '1') != '0'
         self.dispositivo = None
@@ -69,6 +70,10 @@ class Oido:
         self._nivel_enviado = 0
         self._recientes = []
         self.pegadas_escena = 0
+        if simulador:
+            self.activo = False
+            self.estado = 'simulador'
+            return
         if not shutil.which('arecord'):
             self.error = 'Falta arecord (sudo apt install alsa-utils)'
             return
@@ -81,6 +86,8 @@ class Oido:
 
     def poner(self, activo):
         self.activo = bool(activo)
+        if not self.activo:
+            self.d.ritmo.perder_audio()
 
     # ---------------- escuchar ----------------
     def _bucle(self):
@@ -94,19 +101,25 @@ class Oido:
                 self._escuchar()
             except Exception as e:                       # nunca tumbar el control por el oído
                 self.error = f'Oído: {e}'
+            self.d.ritmo.perder_audio()
+            self.nivel = 0.0
+            if self._nivel_enviado:
+                self.d.cola.pedir('U', 'U 0')
+                self._nivel_enviado = 0
             self.estado = 'sin tarjeta'
             time.sleep(3)                                # se soltó el cable: se vuelve a buscar
 
     def _escuchar(self):
         p = subprocess.Popen(['arecord', '-q', '-D', self.dispositivo, '-f', 'S16_LE', '-c', '1',
-                              '-r', str(RATE), '-t', 'raw'], stdout=subprocess.PIPE,
+                              '-r', str(RATE), '--buffer-time=64000', '--period-time=12000', '-t', 'raw'], stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE)
         self.error = None
         try:
             self._analizar(p.stdout)
         finally:
             p.kill()
-            err = p.stderr.read().decode(errors='replace').strip()
+            _, stderr = p.communicate()
+            err = stderr.decode(errors='replace').strip()
             if err:
                 self.error = 'Oído: ' + err.splitlines()[-1][:120]
 
@@ -118,6 +131,7 @@ class Oido:
         hist_t = []                                      # energía de los últimos ~6 s (cada 0,5 s)
         t_hist = t_bajon = t_cambio = t_nivel = 0.0
         armado = True
+        instante = None
         n = BLOQUE * 2
         while True:
             datos = f.read(n)
@@ -134,7 +148,13 @@ class Oido:
                 et += x * x + alto * alto
             eb /= BLOQUE
             et /= BLOQUE
-            ahora = time.monotonic()
+            # Un lote de bloques puede llegar junto por la tubería. Sus intervalos son
+            # los del reloj de muestreo. Tras una pausa larga nos anclamos a la captura actual.
+            llegada = self.d.ritmo.reloj()
+            if instante is None or abs(llegada - instante) > 0.12:
+                instante = llegada
+            ahora = instante
+            instante += BLOQUE / RATE
             # medias a distinto plazo (por bloque de ~11,6 ms)
             rapido_b += 0.5 * (eb - rapido_b)
             lento_b += 0.08 * (eb - lento_b)
@@ -151,7 +171,8 @@ class Oido:
                 armado = False
                 self.pegadas += 1
                 self.ultima_pegada = ahora
-                self._pegada()
+                if self.activo:
+                    self.d.ritmo.pegada_audio(ahora)
             elif rapido_b < 1.3 * lento_b:
                 armado = True
             # ---- secciones: cada 0,5 s ----
@@ -180,16 +201,6 @@ class Oido:
                     self._cambio('drop' if self.estado == 'drop' and ahora - t_cambio < 45 else 'normal')
 
     # ---------------- lo que hace con las luces ----------------
-    def _pegada(self):
-        if not self.activo:
-            return
-        r = self.d.ritmo
-        try:
-            if (r.resumen() or {}).get('fuente') in (None, 'tap'):   # nadie manda el ritmo: el bombo hace de TAP
-                r.tap()
-        except Exception:
-            pass
-
     def _nivel_vu(self, rapido_b, largo_b):
         """Con la pared en vúmetro y el oído encendido, la altura sale de los graves de verdad."""
         try:
@@ -201,7 +212,7 @@ class Oido:
             n = max(1, min(255, int(255 * (rapido_b / (largo_b * 2.5)) ** 0.5)))
         else:
             n = 0
-        if n or self._nivel_enviado:
+        if n != self._nivel_enviado:
             self.d.cola.pedir('U', f'U {n}')
         self._nivel_enviado = n
 

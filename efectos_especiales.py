@@ -92,6 +92,26 @@ ESPECIALES = [
      'pasos': _veces(_c('ENNN', 'NNNN', 'ENNN', 'NNNN'), 4) + _veces(_c('ENNN', 'ENNN', 'ENNN', 'ENNN'), 4)
               + _veces(_c('ENEN', 'ENEN', 'ENEN', 'ENEN'), 3) + _veces(_c('NANA', 'NANA', 'NANA', 'NANA'), 3)
               + _c('EAEA', 'EAEA', 'EAEA', 'EAEA') + _c('EEEE', 'EEEE', 'EEEE', 'AAAA')},
+    # Cabina 2.0. Las 16 posiciones originales de la K1 siguen en su sitio.
+    {'nombre': 'Eco 3/16', 'tipo': 'disparo', 'empieza': 0,
+     'desc': 'El uno abre la pista; tres ecos a distancia de tres semicorcheas se van acortando.',
+     'pasos': _c('NNAN', 'NANA', 'ANAA', 'AAAA')},
+    {'nombre': 'Rebote', 'tipo': 'mantener',
+     'desc': 'El bombo queda en sombra; abre el contratiempo y dobla la última respuesta.',
+     'pasos': _c('AANN', 'AANN', 'AANN', 'ANAN')},
+    {'nombre': 'Sin cuarto', 'tipo': 'mantener',
+     'desc': 'Tres compases de bombeo y un cuarto con sólo el primer golpe antes del retorno.',
+     'pasos': _c('NNAA', 'NNAA', 'NNAA', 'NNAA') * 3 + _c('NNAA', 'AAAA', 'AAAA', 'AAAA')},
+    {'nombre': 'Ruptura', 'tipo': 'disparo', 'empieza': -1,
+     'desc': 'Vacía el último golpe; devuelve el uno entero y remata con dos cortes cortos.',
+     'pasos': 'AAAA' + _c('NNNN', 'NNAA', 'NANA', 'NNNN')},
+    {'nombre': 'Forja', 'tipo': 'subida', 'empieza': 0, 'velocidad': 1.4,
+     'desc': 'Cuatro compases: golpe largo, doble, contratiempo y redoble con aire antes del uno.',
+     'pasos': _c('NNNA', 'NNNA', 'NNNA', 'NNNA') + _c('NNAA', 'NNAA', 'NNAA', 'NNAA')
+              + _c('AANN', 'AANN', 'AANN', 'ANAN') + _c('NANA', 'NANA', 'ENEN', 'AAAA')},
+    {'nombre': 'Caja rota', 'tipo': 'mantener',
+     'desc': 'Acentúa dos y cuatro; en el segundo compás anticipa la última caja una semicorchea.',
+     'pasos': _c('NNNN', 'ENNN', 'NNNN', 'ENNN') + _c('NNNN', 'ENNN', 'NNNE', 'ANNN')},
 ]
 
 for _e in ESPECIALES:
@@ -99,4 +119,4 @@ for _e in ESPECIALES:
     assert _e['tipo'] in ('mantener', 'disparo', 'subida'), _e['nombre']
     assert _e['tipo'] != 'mantener' or len(_e['pasos']) % 16 == 0, _e['nombre']
     assert len(_e['nombre']) <= 10, _e['nombre']
-assert len(ESPECIALES) == 16
+assert len({e['nombre'] for e in ESPECIALES}) == len(ESPECIALES)

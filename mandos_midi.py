@@ -41,6 +41,8 @@ class LectorMidi:
                 yield (b,)
                 continue
             if b == 0xF0:
+                self.estado = None
+                self.datos = []
                 self.sysex = True
                 continue
             if b == 0xF7:
@@ -208,7 +210,7 @@ class MidiMac:
     def _leido(self, lista, ref_puerto, ref_origen):
         """Lo llama CoreMIDI (en su hilo) con un MIDIPacketList."""
         try:
-            ident = ref_origen or 0
+            ident = ref_origen or ref_puerto or 0
             nombre = self._nombres.get(ident, '¿?')
             lector = self._lectores.get(ident)
             if lector is None or not lista:
@@ -249,9 +251,8 @@ class MidiMac:
         pkt = self.cm.MIDIPacketListAdd(buf, len(buf), pkt, 0, len(datos), datos)
         if not pkt:
             return False
-        for d in destinos:
-            self.cm.MIDISend(self.salida, d, buf)
-        return True
+        resultados = [self.cm.MIDISend(self.salida, d, buf) for d in destinos]
+        return all(r == 0 for r in resultados)
 
     def resumen(self):
         return sorted(set(self.aparatos.values()))
@@ -337,8 +338,8 @@ class MidiLinux:
                     self.al_recibir(nombre, t, msg)
         except OSError:
             pass
-        self.aparatos.pop(ruta, None)
         self._archivos.pop(ruta, None)
+        self.aparatos.pop(ruta, None)
         try:
             f.close()
         except OSError:
@@ -347,12 +348,13 @@ class MidiLinux:
     def enviar(self, nombre, mensajes):
         ok = False
         for ruta, n in list(self.aparatos.items()):
-            if n == nombre and ruta in self._archivos:
+            archivo = self._archivos.get(ruta)
+            if n == nombre and archivo is not None:
+                datos = b''.join(bytes(m) for m in mensajes)
                 try:
-                    self._archivos[ruta].write(b''.join(bytes(m) for m in mensajes))
-                    ok = True
-                except OSError:
-                    pass
+                    ok = archivo.write(datos) == len(datos)
+                except (ValueError, OSError):
+                    continue
         return ok
 
     def resumen(self):

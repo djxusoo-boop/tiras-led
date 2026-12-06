@@ -1,3 +1,8 @@
+PRISON LED CONTROL 2.0
+
+Guía de la actualización, simulador, paredes/techo, MIDI y pruebas en PRISON_LED_2.0.md.
+Para ensayar: python3 control_tiras.py --simular
+
 TIRAS LED · CONTROL DESDE EL MÓVIL, EL MAC, TRAKTOR Y LA XONE:K1
 ================================================================
 

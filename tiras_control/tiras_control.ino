@@ -72,16 +72,25 @@
 //  sin el limite de corriente.
 // =====================================================================
 #include <EEPROM.h>
+#ifdef __AVR__
+#include <avr/wdt.h>
+#endif
 #include "efectos.h"
 
-#define VERSION_FW 4
+#define VERSION_FW 5
 #define PIN_BOTON  2
 #define FRAME_MS   30          // ritmo a velocidad 100 %: ~33 imagenes por segundo
 
 // Pin de datos: pin 6 del Uno = PORTD bit 6
+#if defined(__AVR_ATmega2560__)
+#define DATOS_PORT PORTB
+#define DATOS_DDR DDRB
+#define DATOS_BIT 4
+#else
 #define DATOS_PORT PORTD
 #define DATOS_DDR  DDRD
 #define DATOS_BIT  6
+#endif
 
 // ========================== ajustes guardados ==========================
 struct Config {
@@ -113,9 +122,15 @@ struct AjusteEf { uint8_t dur, tema, vel; };
 #define EE_CFG      0
 #define EE_EF       64        // 3 bytes por efecto: segundos, colores, velocidad
 static_assert(sizeof(Config) <= EE_EF, "Config no cabe antes de los ajustes de los efectos");
+static_assert(EE_EF + NUM_EF * 3 <= 240, "Los ajustes invaden la escena de pared");
 static_assert(NUM_EF <= 64, "como mucho 64 efectos (act + act2)");
 
 const uint8_t PERS_DEF[4][3] PROGMEM = {{0, 0, 255}, {0, 0x50, 255}, {0, 255, 255}, {255, 255, 255}};
+
+#ifdef __AVR__
+void watchdogInicio() __attribute__((naked, section(".init3"), used));
+void watchdogInicio() { MCUSR = 0; wdt_disable(); }
+#endif
 
 Config cfg;
 uint8_t &posTira(uint8_t q) { return q < 5 ? cfg.pos[q] : cfg.pos2[q - 5]; }
@@ -140,6 +155,9 @@ char *cur;
 // ====================== envio a las tiras (WS2812/WS2813) ======================
 // Tiempos exactos en ensamblador (16 MHz, 1 ciclo = 62,5 ns):
 //   bit 0: alto 6 ciclos (375 ns)   bit 1: alto 13 ciclos (812 ns)   periodo ~1,25 us
+#ifdef PRISON_SIMULADOR
+inline void enviarByte(uint8_t b) { simByte(b); }
+#else
 static inline void enviarByte(uint8_t b) __attribute__((always_inline));
 static inline void enviarByte(uint8_t b) {
   uint8_t cnt;
@@ -165,6 +183,8 @@ static inline void enviarByte(uint8_t b) {
   );
 }
 
+#endif
+
 // Mientras se envian datos las interrupciones estan paradas y millis() no avanza.
 // El Timer1 sigue contando por hardware: con el se mide el tiempo perdido y se suma.
 unsigned long msExtra = 0;
@@ -180,6 +200,7 @@ unsigned long tGolpe = 0;        // cuando fue el ultimo
 uint8_t nProx = 0;               // numero del siguiente golpe
 uint8_t sinNoticias = 0;         // golpes seguidos sin saber nada de la app
 uint8_t golpesEf = 0;            // golpes desde que empezo el efecto
+unsigned long ultimaOrden = 0;
 uint8_t extra = 0;               // 0 normal, 1 apagon, 2 estrobo
 #define ADELANTO 10              // ms que tarda una imagen en llegar a las tiras
 
@@ -187,7 +208,8 @@ uint16_t msGolpe() { return msBeat ? msBeat : 50000U / velEf; }   // sin musica:
 
 uint8_t faseGolpe() {
   uint16_t p = msGolpe();
-  unsigned long d = ahora() - tGolpe;
+  long d = (long)(ahora() - tGolpe);
+  if (d < 0) return 0;   // imagen anticipada para que el golpe llegue al final del cable
   return d >= p ? 255 : (uint8_t)((d << 8) / p);
 }
 
@@ -232,12 +254,13 @@ void enviarTodo() {
   for (uint16_t i = 0; i < total; i++) { uint8_t x = mem[i]; suma[x >> 6] += x & 63; }
   uint32_t acc = 0;
   for (uint8_t c = 0; c < 4; c++) acc += suma[c] * ((uint16_t)PAL[c][0] + PAL[c][1] + PAL[c][2]);
-  uint8_t br = cfg.brillo;
-  if (cfg.pulso) {                          // pulso (flash): a tope en el golpe y baja hasta el siguiente; sin musica, con el reloj propio
-    uint8_t caida = cuad(255 - faseGolpe());
-    br = (uint16_t)br * (uint8_t)(255 - cfg.pulso + ((uint16_t)cfg.pulso * caida >> 8)) >> 8;
+  // Las paletas de pared pueden tener más blanco que las del techo.
+  if (nPared && (temaPared || ES_VU)) {
+    acc = 0;
+    for (uint8_t c = 0; c < 4; c++) acc += suma[c] * 765UL;
   }
-  if (extra == 1 || (extra == 2 && (faseGolpe() & 32))) br = 0;   // apagon / estrobo (4 por golpe)
+  uint8_t br = cfg.brillo;
+  if ((!cfg.on && !prueba) || extra == 1 || (extra == 2 && (faseGolpe() & 32))) br = 0;   // apagon / estrobo (4 por golpe)
   uint32_t ma = (acc >> 8) * br / 800;      // ~20 mA por color de cada LED a tope
   uint16_t reposo = total;                  // ~1 mA por LED aunque este apagado
   uint16_t sinLimite = ma + reposo;         // lo que gastaria sin limite
@@ -249,14 +272,25 @@ void enviarTodo() {
   }
   maAhora = ma + reposo;
   if (maAhora > maPico) maPico = maAhora;
+  uint8_t brTecho = br;
+  if (cfg.pulso) {                          // pulso (flash): a tope en el golpe y baja hasta el siguiente; sin musica, con el reloj propio
+    uint8_t caida = cuad(255 - faseGolpe());
+    brTecho = (uint16_t)brTecho * (uint8_t)(255 - cfg.pulso + ((uint16_t)cfg.pulso * caida >> 8)) >> 8;
+  }
   uint16_t m = (uint16_t)br + 1;
   for (uint8_t k = 0; k < 3; k++) {
     uint8_t canal = pgm_read_byte(&ORDENES[cfg.orden][k]);
-    for (uint8_t c = 0; c < 4; c++) PALF[c * 4 + k] = (PAL[c][canal] * m) >> 8;
-    if (ES_VU && !prueba)           // la pared con sus propios colores
+    for (uint8_t c = 0; c < 4; c++) PALF[c * 4 + k] = (PAL[c][canal] * ((uint16_t)brTecho + 1)) >> 8;
+    if (escenaPared && !prueba) {
+      for (uint8_t c = 0; c < 4; c++) {
+        uint32_t color = temaPared ? pgm_read_dword(&TEMAS[temaPared - 1][c]) : 0;
+        uint8_t canalValor = temaPared ? color >> ((2 - canal) * 8) : PAL[c][canal];
+        PALFP[c * 4 + k] = (canalValor * m) >> 8;
+      }
+    } else if (ES_VU && !prueba)           // la pared con sus propios colores
       for (uint8_t c = 0; c < 4; c++) PALFP[c * 4 + k] = (pgm_read_byte(&VU_COL[modoPared - P_VU0][c * 3 + canal]) * m) >> 8;
   }
-  const uint8_t *palPared = (ES_VU && !prueba) ? PALFP : PALF;
+  const uint8_t *palPared = ((escenaPared || ES_VU) && !prueba) ? PALFP : PALF;
 
   // --- envio: las tiras en el orden del cable ---
   // Cada tira en dos tramos: la pared (los nPared primeros LED desde el inicio) y el lienzo
@@ -278,19 +312,35 @@ void enviarTodo() {
         uint8_t x = *p; p += paso;
         const uint8_t *c = (lienzo ? PALF : palPared) + (__builtin_avr_swap(x) & 0x0C);   // color = 2 bits altos (x4)
         uint8_t v = pgm_read_byte(&GAMMA[x & 63]);              // intensidad 0-255 con la curva
-        uint8_t b0 = (uint16_t)c[0] * v >> 8;
-        uint8_t b1 = (uint16_t)c[1] * v >> 8;
-        uint8_t b2 = (uint16_t)c[2] * v >> 8;
+        uint8_t b0 = ((uint16_t)c[0] * v + 128) >> 8;
+        uint8_t b1 = ((uint16_t)c[1] * v + 128) >> 8;
+        uint8_t b2 = ((uint16_t)c[2] * v + 128) >> 8;
         enviarByte(b0); enviarByte(b1); enviarByte(b2);
       }
     }
   }
   SREG = sreg;
+#ifdef PRISON_SIMULADOR
+  simImagen(nTiras, nLT, cfg.orden);
+#endif
   uint32_t us = (uint32_t)(uint16_t)(TCNT1 - t0) * 64 + usSobra;   // 1 tic = 64 us
   if (us > 1024) us -= 1024;   // millis() ya recupera ~1 ms al volver las interrupciones
   msExtra += us / 1000;
   usSobra = us % 1000;
   delayMicroseconds(300);      // pausa para que la tira "acepte" la imagen
+}
+
+// Una cadena WS2812 conserva su último valor hasta recibir otro fotograma.
+// Enviar ceros hasta el último LED soportado también recupera colas huérfanas.
+void limpiarCable() {
+  uint8_t sreg = SREG;
+  cli();
+  for (uint16_t i = 0; i < MAX_PUNTOS * 3; i++) enviarByte(0);
+  SREG = sreg;
+  delayMicroseconds(300);
+#ifdef PRISON_SIMULADOR
+  simNegro();
+#endif
 }
 
 // ============================ ajustes ============================
@@ -324,6 +374,7 @@ void guardarAjuste(uint8_t n, const AjusteEf &a) {
 }
 
 void porDefecto() {
+  escenaPared = temaPared = 0; brilloPared = 255;
   memset(&cfg, 0, sizeof(cfg));
   cfg.marca = MARCA; cfg.version = VERSION_CFG;
   cfg.on = 1;
@@ -385,6 +436,10 @@ void cargar() {
     cfg.pared = 0; cfg.mpared = P_SIGUE; cfg.sentido = 0;   // sin pared aparte, como antes
     cfg.version = VERSION_CFG;
   }
+  escenaPared = EEPROM.read(240);
+  temaPared = EEPROM.read(241);
+  brilloPared = EEPROM.read(242);
+  if (escenaPared > 6 || temaPared > 13) { escenaPared = temaPared = 0; brilloPared = 255; }
   validar();
   EEPROM.put(EE_CFG, cfg);                        // solo escribe lo que cambia
 }
@@ -457,12 +512,12 @@ void hexColor(const uint8_t *c) { Serial.print('"'); hexByte(c[0]); hexByte(c[1]
 
 // Los campos del estado que son un byte salen de esta tabla (ocupa mucho menos
 // memoria que escribirlos uno a uno). Nombres y valores, en el mismo orden.
-const char NOMBRES_CAMPOS[] PROGMEM = "on,m,fx,t,b,s,d,l,e,ed,es,et,cp,pr,nt,nl,r,o,zm,za,py,fr,vr,f,pa,mp,se";
+const char NOMBRES_CAMPOS[] PROGMEM = "on,m,fx,t,b,s,d,l,e,ed,es,et,cp,pr,nt,nl,r,o,zm,za,py,fr,vr,f,pa,mp,se,jp,jt,jb";
 const uint8_t *const VALORES_CAMPOS[] PROGMEM = {
   &cfg.on, &cfg.modo, &cfg.fijo, &cfg.tema, &cfg.brillo, &cfg.vel, &cfg.dur, &cfg.lim,
   &efActual, &durEf, &velEf, &temaEf, (const uint8_t *)&coloresPropios, &prueba,
   &cfg.nt, &cfg.nl, &cfg.rev, &cfg.orden, &cfg.zmodo, &zonaLienzo,
-  &cfg.pulso, &cfg.frase, &cfg.velRitmo, &extra, &cfg.pared, &cfg.mpared, &cfg.sentido};
+  &cfg.pulso, &cfg.frase, &cfg.velRitmo, &extra, &cfg.pared, &cfg.mpared, &cfg.sentido, &escenaPared, &temaPared, &brilloPared};
 
 void imprimirEstado() {
   Serial.print(F("{\"v\":")); numero(VERSION_FW);
@@ -501,11 +556,14 @@ void imprimirEfecto(uint8_t n) {
 void listar() { for (uint8_t n = 0; n < NUM_EF; n++) imprimirEfecto(n); }
 
 // ============================ ordenes de la app ============================
-long num() {                       // siguiente numero de la orden (-1 si no hay)
+int16_t num() {                       // siguiente numero de la orden (-1 si no hay)
   while (*cur == ' ') cur++;
   if (*cur < '0' || *cur > '9') return -1;
-  long v = 0;
-  while (*cur >= '0' && *cur <= '9' && v < 100000) { v = v * 10 + (*cur - '0'); cur++; }
+  int16_t v = 0;
+  while (*cur >= '0' && *cur <= '9') {
+    if (v < 3000) v = v * 10 + (*cur - '0');
+    cur++;
+  }
   return v;
 }
 
@@ -534,8 +592,15 @@ void mal() { Serial.println(F("ERR valor no valido")); }   // un solo texto en l
 void procesar() {
   char orden = lin[0];
   cur = lin + 1;
-  long a = num();
+  int16_t a = num();
   switch (orden) {
+    case 'J': {
+      int16_t t = num(), b = num();
+      if (a < 0 || a > 6 || t < 0 || t > 13 || b < 0 || b > 255) MAL;
+      escenaPared = a; temaPared = t; brilloPared = b;
+      reiniciarEfecto(); break;
+    }
+    case 'H': limpiarCable(); limpiar(); reiniciarEfecto(); Serial.println(F("OK")); return;
     case '?': imprimirEstado(); return;
     case 'L': listar(); return;
     case 'O': if (a < 0) MAL; cfg.on = a ? 1 : 0; saltar = true; break;
@@ -544,12 +609,12 @@ void procesar() {
     case 'D': if (a < 0) MAL; cfg.dur = limitar(a, 0, 250); break;
     case 'I': if (a < 0) MAL; cfg.lim = limitar(a, 0, 40); break;
     case 'M': if (a < 0 || a > 2) MAL; cfg.modo = a; if (a == 2) cfg.fijo = efActual; break;
-    case 'E': if (a < 0 || a >= (long)NUM_EF) MAL;
+    case 'E': if (a < 0 || a >= (int16_t)NUM_EF) MAL;
               pedido = a; if (cfg.modo == 2) cfg.fijo = a;
               prueba = 0; saltar = true; break;
     case 'N': siguientePedido = true; prueba = 0; saltar = true; break;
-    case 'S': if (a < 0) MAL; estela = limitar(a, 0, 240); break;   // S n: estelas mas largas (0 = normal)
-    case 'U': if (a < 0) MAL; nivelU = limitar(a, 0, 255); break;   // U n: nivel de la musica para los vumetros
+    case 'S': if (a < 0) MAL; estela = limitar(a, 0, 240); Serial.println(F("OK")); return;   // S n: estelas mas largas (0 = normal)
+    case 'U': if (a < 0) MAL; nivelU = limitar(a, 0, 255); Serial.println(F("OK")); return;   // U n: nivel de la musica para los vumetros
     case 'T': if (a < 0 || a > 15) MAL; elegirColores(a); break;
     case 'C': {
       uint8_t nuevo[4][3];
@@ -560,16 +625,16 @@ void procesar() {
       break;
     }
     case 'A': {
-      long v = num();
+      int16_t v = num();
       if (a < 0 || v < 0) MAL;
       if (a == 255) { for (uint8_t n = 0; n < NUM_EF; n++) ponerActivo(n, v); listar(); }
-      else if (a < (long)NUM_EF) { ponerActivo(a, v); imprimirEfecto(a); }
+      else if (a < (int16_t)NUM_EF) { ponerActivo(a, v); imprimirEfecto(a); }
       else MAL;
       break;
     }
     case 'X': {
-      long d = num(), t = num(), v = num();
-      if (a < 0 || a >= (long)NUM_EF || d < 0 || t < 0 || t > 16 || v < 0) MAL;
+      int16_t d = num(), t = num(), v = num();
+      if (a < 0 || a >= (int16_t)NUM_EF || d < 0 || t < 0 || t > 16 || v < 0) MAL;
       AjusteEf antes, aj;
       leerAjuste(a, antes);
       aj.dur = limitar(d, 0, 250);
@@ -584,13 +649,14 @@ void procesar() {
       break;
     }
     case 'K': {                    // K nt nl rev orden p0..p7 (las que falten: en orden)
-      long nl = num(), rev = num(), ord = num();
+      int16_t nl = num(), rev = num(), ord = num();
       if (a < 1 || nl < 1 || rev < 0 || ord < 0) MAL;
+      limpiarCable();
       cfg.nt = limitar(a, 1, MAX_TIRAS);
       cfg.nl = limitar(nl, 1, MAX_LEDS);
       cfg.rev = rev;
       cfg.orden = ord <= 5 ? ord : 0;
-      for (uint8_t q = 0; q < MAX_TIRAS; q++) { long p = num(); posTira(q) = (p >= 0 && p < MAX_TIRAS) ? p : q; }
+      for (uint8_t q = 0; q < MAX_TIRAS; q++) { int16_t p = num(); posTira(q) = (p >= 0 && p < MAX_TIRAS) ? p : q; }
       validar();
       aplicarTiras();
       reiniciarEfecto();
@@ -599,14 +665,14 @@ void procesar() {
     case 'Z': {                    // Z modo z0..z7
       if (a < 0 || a > Z_AMBIENTE) MAL;
       cfg.zmodo = a;
-      for (uint8_t q = 0; q < MAX_TIRAS; q++) { long z = num(); if (z >= 0) cfg.zona[q] = z < ZONAS ? z : 0; }
+      for (uint8_t q = 0; q < MAX_TIRAS; q++) { int16_t z = num(); if (z >= 0) cfg.zona[q] = z < ZONAS ? z : 0; }
       validar();
       aplicarTiras();
       reiniciarEfecto();
       break;
     }
     case 'G': {                    // golpe de la musica: G ms n falta (G 0 = ya no hay)
-      long n = num(), f = num();
+      int16_t n = num(), f = num();
       if (a < 0 || (a && (a < 200 || a > 2000 || n < 0 || f < 0 || f > 2000))) MAL;
       msBeat = a;
       if (a) { nProx = n; tProx = ahora() + f; sinNoticias = 0; }
@@ -615,7 +681,7 @@ void procesar() {
       return;
     }
     case 'Y': {                    // Y pulso frase sigue
-      long f = num(), s = num();
+      int16_t f = num(), s = num();
       if (a < 0 || f < 0 || s < 0) MAL;
       cfg.pulso = limitar(a, 0, 255); cfg.frase = limitar(f, 0, 64); cfg.velRitmo = s ? 1 : 0;
       validar();
@@ -624,7 +690,7 @@ void procesar() {
     }
     case 'F': if (a < 0 || a > 2) MAL; extra = a; Serial.println(F("OK")); return;
     case 'W': {                    // pared y techo: W pared modo sentido
-      long m = num(), s = num();
+      int16_t m = num(), s = num();
       if (a < 0 || m < 0 || m >= P_MODOS || s < 0) MAL;
       cfg.pared = a > 250 ? 0 : a; cfg.mpared = m; cfg.sentido = s ? 1 : 0;
       validar();
@@ -635,14 +701,14 @@ void procesar() {
       uint8_t act[8];
       cur = lin + 1;
       if (!leerHex(act, 8)) MAL;
-      long t = num(), z = num(), m = num(), e = num(), mp = num(), se = num();
+      int16_t t = num(), z = num(), m = num(), e = num(), mp = num(), se = num();
       if (t < 0 || t > 15 || z < 0 || z > Z_AMBIENTE || m < 0 || m > 2 || e < 0 || mp >= P_MODOS) MAL;
       for (uint8_t k = 0; k < 8; k++) actByte(k) = act[k];
       if (t == 15 && cfg.tema != 15) cfg.temaPrevio = cfg.tema;
       cfg.tema = t; cfg.modo = m; cfg.zmodo = modoZonas = z;
       if (mp >= 0) { cfg.mpared = mp; cfg.sentido = se > 0; }
       prueba = 0;
-      if (e < (long)NUM_EF) { pedido = e; if (m == 2) cfg.fijo = e; }
+      if (e < (int16_t)NUM_EF) { pedido = e; if (m == 2) cfg.fijo = e; }
       else siguientePedido = true;
       saltar = true;
       break;
@@ -650,7 +716,7 @@ void procesar() {
     case 'P': if (a < 0 || a > 6) MAL;
               if (a == 0 && prueba && pedido < 0) pedido = efActual;   // vuelve al efecto que habia
               prueba = a; saltar = true; break;
-    case 'R': porDefecto(); EEPROM.put(EE_CFG, cfg); validar(); aplicarTiras();
+    case 'R': limpiarCable(); porDefecto(); EEPROM.put(EE_CFG, cfg); validar(); aplicarTiras();
               prueba = 0; reiniciarEfecto(); break;
     default: Serial.println(F("ERR orden desconocida")); return;
   }
@@ -676,7 +742,7 @@ void atender() {
   while (Serial.available()) {
     if (Serial.read() != '@') continue;      // la app siempre avisa con '@' antes de una orden
     Serial.println('!');
-    if (leerLinea()) procesar();
+    if (leerLinea()) { ultimaOrden = ahora(); procesar(); }
     else Serial.println(F("ERR orden incompleta"));
     Serial.println(F("FIN"));
     hubo = true;
@@ -688,7 +754,11 @@ void atender() {
 uint8_t estBoton = 0;        // 0 suelto, 1 pulsado, 2 pulsacion larga ya hecha
 unsigned long tBoton = 0;
 void leerBoton() {
-  bool abajo = !(PIND & _BV(PIN_BOTON));     // pin 2 = PORTD bit 2 (mas corto que digitalRead)
+  #if defined(__AVR_ATmega2560__)
+  bool abajo = digitalRead(PIN_BOTON) == LOW;
+#else
+  bool abajo = !(PIND & _BV(PIN_BOTON));
+#endif     // pin 2 = PORTD bit 2 (mas corto que digitalRead)
   unsigned long t = ahora();
   if (abajo) {
     if (!estBoton) { estBoton = 1; tBoton = t; }
@@ -704,7 +774,8 @@ void tareas() {
   if (Serial.available()) atender();
   leerBoton();
   unsigned long t = ahora();
-  if (guardarPendiente && t - tCambio > 2000) { EEPROM.put(EE_CFG, cfg); guardarPendiente = false; }
+  if (extra == 2 && t - ultimaOrden > 6500) extra = 0;
+  if (guardarPendiente && t - tCambio > 2000) { EEPROM.put(EE_CFG, cfg); EEPROM.update(240, escenaPared); EEPROM.update(241, temaPared); EEPROM.update(242, brilloPared); guardarPendiente = false; }
   if (t - tInforme >= 2000) {
     tInforme = t;
     Serial.print(F("#m ")); numero(maPico); Serial.print(' '); numero(maPedidoPico); Serial.println();
@@ -715,20 +786,28 @@ void tareas() {
 
 // La llaman los efectos despues de dibujar cada imagen.
 void mostrar() {
+#ifdef __AVR__
+  wdt_reset();
+#endif
   ritmo();                       // marca el golpe para la imagen siguiente
   reloj += periodo;
   long atraso = (long)(ahora() - reloj);
   if (atraso > (long)periodo) {
     // A mucha velocidad no da tiempo a enviar todas las imagenes:
     // esta se calcula pero no se envia (el efecto avanza igual de rapido).
-    if (atraso < 250) { leerBoton(); return; }
+    if (atraso < 250) { tareas(); return; }
     reloj = ahora();
   }
   pintarZonas();
   if (!prueba) pintarPared();
   enviarTodo();
   tareas();
-  while ((long)(reloj - ahora()) > 0) { }
+  while ((long)(reloj - ahora()) > 0) {
+    if (Serial.available()) { atender(); break; }
+#ifdef PRISON_SIMULADOR
+    delayMicroseconds(500);
+#endif
+  }
 }
 
 // ============================ eleccion de efectos ============================
@@ -779,7 +858,7 @@ void ejecutar(uint8_t n) {
   golpesEf = 0;
   limpiar();
   modoPared = cfg.mpared; lienzoInv = cfg.sentido;
-  montarLienzo(zonaPara(), cfg.mpared ? cfg.pared : 0);   // con la pared por su cuenta, el efecto va en el techo
+  montarLienzo(zonaPara(), (cfg.mpared || escenaPared) ? cfg.pared : 0);   // con la pared por su cuenta, el efecto va en el techo
   aplicarTema(temaEf);
   saltar = false;
   avisar = true;                 // la app recibe el estado tras la primera imagen
@@ -816,6 +895,10 @@ void apagado() {
 
 // ============================ pila ============================
 // Al arrancar se marca la memoria libre; luego se ve cuanta no ha tocado nunca la pila.
+#ifdef PRISON_SIMULADOR
+void marcarPila() {}
+uint16_t pilaLibre() { return 0; }
+#else
 extern uint8_t __heap_start;
 // De paso, lo que hubiera en esa memoria al arrancar sirve de semilla para el azar.
 void marcarPila() {
@@ -827,6 +910,8 @@ uint16_t pilaLibre() {
   return n;
 }
 
+#endif
+
 // ============================ inicio ============================
 void setup() {
   marcarPila();
@@ -834,8 +919,16 @@ void setup() {
   TCCR1A = 0; TCCR1B = _BV(CS12) | _BV(CS10);   // Timer1 libre, 16 MHz / 1024
   DATOS_DDR |= _BV(DATOS_BIT);
   DATOS_PORT &= ~_BV(DATOS_BIT);
-  DDRD &= ~_BV(PIN_BOTON); PORTD |= _BV(PIN_BOTON);   // boton: entrada con pull-up
+#if defined(__AVR_ATmega2560__)
+  pinMode(PIN_BOTON, INPUT_PULLUP);
+#else
+  DDRD &= ~_BV(PIN_BOTON); PORTD |= _BV(PIN_BOTON);
+#endif   // boton: entrada con pull-up
+  limpiarCable();
   cargar();
+#ifdef __AVR__
+  wdt_enable(WDTO_4S);
+#endif
   aplicarTiras();
   semilla ^= (uint16_t)micros();
   if (!semilla) semilla = 0xACE1;

@@ -33,8 +33,8 @@ if [ -z "$USUARIO" ] || [ "$USUARIO" = root ]; then
   echo "Ejecútalo con sudo desde tu usuario (no como root):  sudo bash $0"
   exit 1
 fi
-if [ ! -f "$CARPETA/control_tiras.py" ]; then
-  echo "No encuentro control_tiras.py en $CARPETA"
+if [ ! -f "$CARPETA/control_tiras.py" ] || [ ! -f "$CARPETA/web/index.html" ] || [ ! -f "$CARPETA/web/xone.html" ]; then
+  echo "Faltan archivos de la aplicación o web en $CARPETA"
   exit 1
 fi
 
@@ -45,10 +45,11 @@ echo "== Control de tiras LED: instalando en $(hostname) para el usuario $USUARI
 #    falta: va una copia en la carpeta lib. Solo se usa internet si falta algo.
 FALTAN=""
 command -v python3 >/dev/null || FALTAN="python3"
+command -v arecord >/dev/null || FALTAN="$FALTAN alsa-utils"
 systemctl cat avahi-daemon.service >/dev/null 2>&1 || FALTAN="$FALTAN avahi-daemon"
 if [ -n "$FALTAN" ]; then
   echo "-- Instalando:$FALTAN (hace falta internet)…"
-  apt-get update -q && apt-get install -y -q $FALTAN
+  apt-get update -q && apt-get install -y -q $FALTAN || exit 1
 fi
 PY="$(command -v python3)"
 if [ -z "$PY" ]; then
@@ -113,6 +114,8 @@ WorkingDirectory=$CARPETA
 ExecStart=$PY "$CARPETA/control_tiras.py" --sin-navegador
 Restart=always
 RestartSec=3
+TimeoutStopSec=10
+Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONUNBUFFERED=1
 
 [Install]
